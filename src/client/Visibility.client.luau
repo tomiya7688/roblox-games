@@ -33,7 +33,7 @@ spot.Brightness = LIGHT_BRIGHTNESS
 spot.Range = LIGHT_RANGE
 spot.Angle = LIGHT_ANGLE_DEG
 spot.Color = LIGHT_COLOR
-spot.Shadows = false
+spot.Shadows = true -- 影を付けて、壁越しに光が漏れないようにする
 spot.Parent = lightPart
 
 local rayParams = RaycastParams.new()

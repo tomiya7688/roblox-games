@@ -7,6 +7,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
@@ -283,7 +284,7 @@ end
 
 local toggleButton = button({
 	Name = "EmoteOpen",
-	Text = "おばけにエモート",
+	Text = if UserInputService.KeyboardEnabled then "おばけにエモート (G)" else "おばけにエモート",
 	Position = UDim2.fromOffset(12, 68),
 	Size = UDim2.fromOffset(180, 48),
 }, gui)
@@ -304,6 +305,11 @@ local menuItems: { GuiObject } = {}
 
 local function setMenuOpen(open: boolean)
 	menu.Visible = open
+	-- 中央固定（マウスロック）中でも項目をクリックできるように Modal にする。閉じたら解除する。
+	local first = menuItems[1]
+	if first ~= nil and first:IsA("TextButton") then
+		(first :: TextButton).Modal = open and first.Visible
+	end
 	if open and menuItems[1] ~= nil then
 		GuiService.SelectedObject = menuItems[1]
 	elseif not open then
