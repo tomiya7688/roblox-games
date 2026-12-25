@@ -3,9 +3,12 @@
 local model = game:GetService("Selection"):Get()[1]
 assert(model and model:IsA("Model"), "Select the imported Hotarubi model first")
 local look = {
-	Body = {Color3.fromRGB(250, 238, 212), Enum.Material.SmoothPlastic},
+	Body = {Color3.fromRGB(255, 238, 204), Enum.Material.Fabric},
 	Lids = {Color3.fromRGB(74, 52, 58), Enum.Material.SmoothPlastic},
 	Mouth = {Color3.fromRGB(168, 108, 112), Enum.Material.SmoothPlastic},
+	Veil1 = {Color3.fromRGB(255, 238, 204), Enum.Material.Fabric},
+	Veil2 = {Color3.fromRGB(255, 238, 204), Enum.Material.Fabric},
+	Veil3 = {Color3.fromRGB(255, 238, 204), Enum.Material.Fabric},
 	Flame1 = {Color3.fromRGB(255, 184, 70), Enum.Material.Neon},
 	FlameCore1 = {Color3.fromRGB(255, 240, 172), Enum.Material.Neon},
 	Flame2 = {Color3.fromRGB(255, 184, 70), Enum.Material.Neon},
@@ -13,6 +16,7 @@ local look = {
 	Flame3 = {Color3.fromRGB(255, 184, 70), Enum.Material.Neon},
 	FlameCore3 = {Color3.fromRGB(255, 240, 172), Enum.Material.Neon},
 }
+local see = { Veil1 = 0.022, Veil2 = 0.044, Veil3 = 0.066 }
 local root = model:FindFirstChild("Body", true)
 assert(root, "Body mesh not found: check the mesh names after import")
 for _, part in model:GetDescendants() do
@@ -24,7 +28,7 @@ for _, part in model:GetDescendants() do
 			warn("no appearance for", part.Name)
 		end
 		part.TextureID = ""
-		part.Transparency = part.Name:match("^Flame%d$") and 0.25 or 0
+		part.Transparency = part.Name:match("^Flame%d$") and 0.25 or see[part.Name] or 0
 		part.CanCollide, part.CanTouch, part.CastShadow = false, false, false
 		part.Massless = part ~= root
 		part.Anchored = part == root
@@ -42,12 +46,15 @@ local function light(parent, range, brightness, colour)
 	l.Color, l.Range, l.Brightness, l.Shadows = colour, range, brightness, false
 	l.Parent = parent
 end
--- warm fill from just in front of the face (a light inside the sheet would not light its outside)
-local front = Instance.new("Attachment")
-front.Name = "GlowPoint"
-front.Parent = root
-front.WorldPosition = root.Position + root.CFrame.LookVector * 2.6 + Vector3.new(0, 0.6, 0)
-light(front, 9, 0.7, Color3.fromRGB(255, 208, 120))
+-- the whole body glows warmly: soft lights all around it (a light inside the sheet would not light its outside)
+for i, offset in { Vector3.new(0, 0.6, -2.8), Vector3.new(0, 0.6, 2.8), Vector3.new(-2.8, -0.4, 0),
+	Vector3.new(2.8, -0.4, 0), Vector3.new(0, 3.2, -0.8) } do
+	local at = Instance.new("Attachment")
+	at.Name = "GlowPoint" .. i
+	at.Parent = root
+	at.WorldPosition = model:GetBoundingBox().Position + root.CFrame:VectorToWorldSpace(offset)
+	light(at, 8, 0.6, Color3.fromRGB(255, 205, 118))
+end
 for i = 1, 3 do
 	local core = model:FindFirstChild("FlameCore" .. i, true)
 	if core then
@@ -57,7 +64,7 @@ end
 -- soft golden rim around the whole ghost (Roblox shows at most 31 Highlights at once)
 local rim = Instance.new("Highlight")
 rim.Name = "GoldenGlow"
-rim.FillColor, rim.FillTransparency = Color3.fromRGB(255, 214, 130), 0.9
-rim.OutlineColor, rim.OutlineTransparency = Color3.fromRGB(255, 200, 84), 0.35
+rim.FillColor, rim.FillTransparency = Color3.fromRGB(255, 214, 130), 0.86
+rim.OutlineColor, rim.OutlineTransparency = Color3.fromRGB(255, 214, 120), 0.45
 rim.DepthMode = Enum.HighlightDepthMode.Occluded
 rim.Parent = model

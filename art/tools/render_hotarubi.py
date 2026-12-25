@@ -10,8 +10,10 @@ sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image, ImageFilter
 
+import cloth_lib
 import render_mesh
 import render_preview as rp
+from build_hotarubi_mesh import TRANSPARENCY
 
 FLAME_T = 0.25
 EMISSIVE = ((255, 184, 70), (255, 240, 172), (255, 255, 255))
@@ -27,21 +29,25 @@ def shade(color, material, pts, normals, view, lights):
         return np.clip(base * (0.45 + 0.55 * np.clip(normals @ key, 0, 1))[..., None], 0, 1)
     if any(np.allclose(color, e, atol=1) for e in EMISSIVE):
         return np.broadcast_to(base, pts.shape).copy()
-    key = np.array([0.35, 0.6, -0.72])
-    key = key / np.linalg.norm(key)
-    lit = np.clip(normals @ key * 0.75 + 0.25, 0, 1)[..., None]
-    shadow, light = np.array([0.82, 0.77, 0.76]), np.array([1.02, 1.01, 0.98])
-    rim = (1 - np.clip(-(normals * view).sum(-1), 0, 1))[..., None] ** 2.5
-    out = base * (shadow + (light - shadow) * lit)
-    return np.clip(out + rim * 0.28 * (GOLD - out * 0.55), 0, 1)
+    if max(color) < 200:                                   # face: no glow, no rim
+        return cloth_lib.cloth_shade(color, normals, view, rim=0.0)
+    # soft cloth shading, then a warm self-glow screened on top so shadows never turn grey
+    out = cloth_lib.cloth_shade(color, normals, view, key=(0.9, 0.35, -0.3),
+                                rim_colour=(255, 246, 205), rim=0.7)
+    glow = np.array([255, 172, 84]) / 255 * 0.2
+    out = 1 - (1 - out * np.array([0.98, 0.93, 0.84])) * (1 - glow)
+    return np.clip(out, 0, 1)
 
 
 def render(data, azimuth, centre, extent):
     v, vn, groups, colours = data
 
+    see = {k: t for k, t in TRANSPARENCY.items() if k in groups}
+
     def draw(keep):
         sub = {k: g for k, g in groups.items() if keep(k)}
-        return np.array(plain_render((v, vn, sub, colours), azimuth, centre, extent), float) / 255
+        return np.array(cloth_lib.render_veiled(plain_render, (v, vn, sub, colours), azimuth,
+                                                centre, extent, see), float) / 255
 
     outer = lambda k: k.startswith("Flame") and "Core" not in k
     full, inner, empty = draw(lambda k: True), draw(lambda k: not outer(k)), draw(lambda k: False)
