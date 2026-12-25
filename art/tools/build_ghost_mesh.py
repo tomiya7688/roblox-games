@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Procedural sheet-ghost 'kakurenbo' -> OBJ + MTL + set_appearance.lua.
+"""Procedural tube sheet-ghost 'kakurenbo' -> OBJ + MTL + set_appearance.lua.
 
 usage: build_ghost_mesh.py [out_dir]
 Design is laid out in pixel coordinates of dots/kakurenbo/kakurenbo.png (48x48 grid):
 u = image right, v = image down. Model space: studs, Y up, front faces -Z
 (so image right = -X).
+The body is one surface of revolution (dome + straight tube + wavy hem); the hands
+are only soft bumps pushed out of that same surface.
 """
 import os
 import sys
@@ -13,42 +15,33 @@ import numpy as np
 
 S = 0.13          # studs per art pixel
 LIFT = 0.8        # hem floats this high
-CU, BOTTOM = 23.5, 41.5
-TOP = 5.7
+CU, BOTTOM = 24.0, 41.5
+TOP, DOME_CY, R = 5.0, 16.0, 11.0
+HEM, WAVE, LOBES = 40.0, 1.0, 5
+DOME_S = 0.36                     # share of the surface parameter spent on the dome
+HAND_V, HAND_OUT = 26.5, 1.9      # hand bump height / protrusion (art pixels)
+FACE_U, FACE_V, FACE_W, FACE_H, FACE_DEPTH = 24.0, 20.8, 6.4, 5.0, 1.1
+
+# gentle horizontal gradation: (v of the band's lower edge, colour) top to bottom
+BANDS = [
+    (9.0,  (208, 197, 242)), (12.0, (201, 189, 239)), (15.0, (194, 181, 236)),
+    (18.0, (187, 173, 232)), (21.0, (180, 165, 228)), (24.0, (173, 157, 224)),
+    (27.0, (166, 149, 219)), (30.0, (159, 141, 214)), (33.0, (152, 133, 208)),
+    (36.0, (145, 126, 202)), (99.0, (138, 119, 195)),
+]
 
 # name: (colour, material)
-COLOURS = {
-    "BodyLight": ((214, 203, 246), "SmoothPlastic"),
-    "BodyMid":   ((183, 168, 230), "SmoothPlastic"),
-    "BodyBase":  ((154, 136, 212), "SmoothPlastic"),
-    "BodyShade": ((124, 104, 182), "SmoothPlastic"),
+COLOURS = {f"Body{i + 1:02d}": (c, "SmoothPlastic") for i, (_, c) in enumerate(BANDS)}
+ROOT = "Body06"
+COLOURS.update({
     "Underside": ((86, 70, 138), "SmoothPlastic"),
-    "Face":      ((24, 18, 40), "SmoothPlastic"),
-    "HandL":     ((188, 174, 234), "SmoothPlastic"),
-    "HandR":     ((188, 174, 234), "SmoothPlastic"),
+    "Face":      ((26, 20, 42), "SmoothPlastic"),
     "EyeHalo":   ((84, 122, 50), "Neon"),
     "Eyes":      ((180, 236, 70), "Neon"),
     "Glints":    ((240, 255, 185), "Neon"),
-    "Patch":     ((112, 90, 170), "SmoothPlastic"),
-    "Stitches":  ((226, 218, 250), "SmoothPlastic"),
-}
-
-
-def smooth_profile(vs, us, sigma=0.55):
-    grid = np.linspace(TOP, 43, 750)
-    val = np.interp(grid, vs, us)
-    off = np.linspace(-2 * sigma, 2 * sigma, 17)
-    w = np.exp(-0.5 * (off / sigma) ** 2)
-    out = sum(wi * np.interp(grid + o, grid, val) for o, wi in zip(off, w)) / w.sum()
-    # keep the apex closed
-    k = np.clip((grid - TOP) / 1.2, 0, 1)
-    return grid, out * k + val * (1 - k)
-
-
-LEFT = smooth_profile([5.7, 6, 6.6, 7.5, 9, 11, 13.5, 16, 18, 20.5, 24, 28, 32, 36, 40, 43],
-                      [21, 17.5, 14.6, 12.4, 11, 10.3, 10.4, 11.6, 12.8, 12.9, 12, 11.2, 10.6, 10, 9.3, 9])
-RIGHT = smooth_profile([5.7, 6, 6.6, 7.5, 9, 11, 13, 16, 22, 28, 34, 40, 43],
-                       [21, 25, 28, 30.4, 32.6, 34, 34.5, 34.8, 35.5, 36.5, 37.4, 38.8, 39.2])
+    "Patch":     ((118, 98, 176), "SmoothPlastic"),
+    "Stitches":  ((214, 206, 240), "SmoothPlastic"),
+})
 
 
 def smoothstep(x):
@@ -57,53 +50,49 @@ def smoothstep(x):
 
 
 def hem(th):
-    return 39.5 + 1.8 * np.cos(4 * th)
+    return HEM + WAVE * np.cos(LOBES * th)
 
 
-def pix(th, t):
-    """(u, v) of the undeformed sheet, used for silhouette and colour regions."""
-    v = TOP + (hem(th) - TOP) * t
-    l, r = np.interp(v, *LEFT), np.interp(v, *RIGHT)
-    return (l + r) / 2 + (r - l) / 2 * np.sin(th), v
+def profile(th, s):
+    """(radius, v) in art pixels of the plain tube."""
+    phi = np.clip(s / DOME_S, 0, 1) * np.pi / 2
+    k = np.clip((s - DOME_S) / (1 - DOME_S), 0, 1)
+    v = np.where(s < DOME_S, DOME_CY - (DOME_CY - TOP) * np.cos(phi), DOME_CY + (hem(th) - DOME_CY) * k)
+    r = R * np.where(s < DOME_S, np.sin(phi), 1.0)
+    low = smoothstep((v - 28) / 13)
+    r = r + low * (0.35 + 0.35 * np.cos(LOBES * th))      # faint flare and folds
+    return r, v
 
 
-def face_radius(th, t):
-    u, v = pix(th, t)
-    r = np.hypot((u - 23.6) / 5.7, (v - 18.4) / 4.7)
-    return np.where(np.cos(th) > 0.2, r, 9.0)
+def face_radius(th, s):
+    r, v = profile(th, s)
+    d = np.hypot((CU + r * np.sin(th) - FACE_U) / FACE_W, (v - FACE_V) / FACE_H)
+    return np.where(np.cos(th) > 0.2, d, 9.0)
 
 
-def surface(th, t):
-    th, t = np.asarray(th, float), np.asarray(t, float)
-    u, v = pix(th, t)
-    l, r = np.interp(v, *LEFT), np.interp(v, *RIGHT)
-    half = (r - l) / 2
-    # hood tip: a narrow pull of the same sheet towards image-left, drooping
-    ext = np.interp(v, [6.5, 8.5, 10.5, 12.3, 13.4, 14.6, 16, 17.5], [0, .7, 2.4, 4.6, 5.6, 3.6, 1.2, 0])
-    w = np.clip(-np.sin(th), 0, 1) ** 7
-    u = u - ext * w
-    droop = 0.22 * ext * w
-    # soft cloth folds that grow towards the hem (in step with the wavy edge)
-    fold = smoothstep((v - 25) / 15) * np.cos(4 * th)
-    u = u + 0.55 * fold * np.sin(th)
-    x = -(u - CU) * S
-    y = (BOTTOM - v - droop) * S + LIFT
-    z = -(half * S * 0.84 + 0.085 * fold) * np.cos(th)
-    z = z + 0.34 * smoothstep((v - 22) / 20) ** 2           # skirt trails backwards
-    z = z + 0.55 * ext * S * w                               # tip curls back
-    # hood opening: smooth hollow with a slightly raised cloth rim
-    fr = face_radius(th, t)
-    z = z + 0.30 * smoothstep((1.08 - fr) / 0.70)
+def surface(th, s):
+    th, s = np.asarray(th, float), np.asarray(s, float)
+    r, v = profile(th, s)
+    for side in (-1, 1):                                   # hand bumps
+        da = np.angle(np.exp(1j * (th - side * 1.50)))
+        d2 = (da * R / 3.4) ** 2 + ((v - HAND_V) / 3.0) ** 2
+        r = r + HAND_OUT * np.exp(-d2 ** 1.25)
+    r = r - FACE_DEPTH * smoothstep((1.12 - face_radius(th, s)) / 0.55)
+    x = -r * np.sin(th) * S
+    y = (BOTTOM - v) * S + LIFT
+    z = -r * np.cos(th) * S
     return np.stack([x, y, z], -1)
 
 
-def surface_normal(th, t):
-    t = np.clip(t, 0.0015, 1.0)
+def surface_normal(th, s):
+    th, s = np.asarray(th, float), np.asarray(s, float)
+    sc = np.clip(s, 0.002, 1.0)
     e = 1e-4
-    a = surface(th + e, t) - surface(th - e, t)
-    b = surface(th, t + e) - surface(th, t - e)
+    a = surface(th + e, sc) - surface(th - e, sc)
+    b = surface(th, sc + e) - surface(th, sc - e)
     n = np.cross(b, a)
-    return n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
+    n = n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
+    return np.where((s < 0.002)[..., None], [0.0, 1.0, 0.0], n)
 
 
 class Mesh:
@@ -152,20 +141,14 @@ def clip(poly, fn):
     return inside, outside
 
 
-def band(base, tilt):
-    return lambda th, t: base - tilt * np.sin(th) - pix(th, t)[1]
-
-
 def build_body(meshes):
-    n_th, n_t = 50, 28
-    s = np.linspace(-np.pi, np.pi, n_th + 1)
-    ths = s - 0.22 * np.sin(s)
-    ts = np.linspace(0, 1, n_t + 1)
-    ts = 0.3 * ts + 0.7 * ts ** 1.6                          # denser at the dome
-    cuts = [("Face", lambda th, t: 1.0 - face_radius(th, t)),
-            ("BodyLight", band(13.5, 2.6)),
-            ("BodyMid", band(23.0, 3.0)),
-            ("BodyBase", band(31.5, 3.8))]
+    n_th = 50
+    ths = np.linspace(-np.pi, np.pi, n_th + 1)
+    ts = np.r_[np.linspace(0, DOME_S, 10), np.linspace(DOME_S, 1, 17)[1:]]
+    cuts = [("Face", lambda th, s: 1.0 - face_radius(th, s))]
+    for i, (edge, _) in enumerate(BANDS[:-1]):
+        cuts.append((f"Body{i + 1:02d}", lambda th, s, edge=edge: edge - profile(th, s)[1]))
+    last = f"Body{len(BANDS):02d}"
 
     def emit(name, poly):
         if len(poly) < 3:
@@ -178,16 +161,16 @@ def build_body(meshes):
             m.tri(ids[0], ids[i], ids[i + 1])
 
     for i in range(n_th):
-        for j in range(n_t):
+        for j in range(len(ts) - 1):
             a, b = np.array([ths[i], ts[j]]), np.array([ths[i + 1], ts[j]])
             c, d = np.array([ths[i + 1], ts[j + 1]]), np.array([ths[i], ts[j + 1]])
-            for poly in ([a, b, c], [a, c, d]):
-                for name, fn in cuts:
-                    inside, poly = clip(poly, fn)
-                    emit(name, inside)
-                    if len(poly) < 3:
-                        break
-                emit("BodyShade", poly)
+            poly = [a, b, c, d] if j else [a, c, d]
+            for name, fn in cuts:
+                inside, poly = clip(poly, fn)
+                emit(name, inside)
+                if len(poly) < 3:
+                    break
+            emit(last, poly)
 
     # underside: the hem turns inwards into a shallow hollow (closes the mesh)
     rim = surface(ths[:-1], np.ones(n_th))
@@ -244,36 +227,12 @@ def blob(mesh, centre, axes, radii, seg, rings, bump=None):
             mesh.tri(ids[j][i], ids[j + 1][k], ids[j + 1][i])
 
 
-def build_hands(meshes):
-    # image-left hand is +X ("HandL" as seen from the front)
-    for name, side, (l, r) in (("HandL", 1, (LEFT, None)), ("HandR", -1, (None, RIGHT))):
-        v = 26.6
-        edge = np.interp(v, *(l if l is not None else r))
-        x = -(edge - CU) * S + side * 0.16
-        out = np.array([side * 0.93, 0.20, -0.31])
-        out /= np.linalg.norm(out)
-        up = np.array([0, 1.0, 0]) - out * out[1]
-        up /= np.linalg.norm(up)
-        axes = np.array([out, up, np.cross(out, up)])
-        mesh = meshes.setdefault(name, Mesh())
-        palm = np.array([x, (BOTTOM - v) * S + LIFT, -0.18])
-        blob(mesh, palm, axes, np.array([0.40, 0.23, 0.19]), 12, 8)
-        # thumb: a short rounded nub pointing up from the palm
-        tdir = np.array([side * 0.35, 0.94, -0.05])
-        tdir /= np.linalg.norm(tdir)
-        tside = np.cross(tdir, [0, 0, 1.0])
-        tside /= np.linalg.norm(tside)
-        taxes = np.array([tdir, tside, np.cross(tdir, tside)])
-        blob(mesh, palm + out * 0.06 + tdir * 0.17, taxes, np.array([0.19, 0.125, 0.12]), 10, 6)
-
-
 def front_point(u, v, lift):
     """Point on the front of the sheet above art pixel (u, v), lifted along the normal."""
-    l, r = np.interp(v, *LEFT), np.interp(v, *RIGHT)
-    th = np.arcsin(np.clip((u - (l + r) / 2) / ((r - l) / 2), -0.985, 0.985))
-    t = (v - TOP) / (hem(th) - TOP)
-    n = surface_normal(th, t)
-    return surface(th, t) + n * lift, n
+    th = np.arcsin(np.clip((u - CU) / R, -0.985, 0.985))
+    s = DOME_S + (1 - DOME_S) * (v - DOME_CY) / (hem(th) - DOME_CY)
+    n = surface_normal(th, s)
+    return surface(th, s) + n * lift, n
 
 
 def decal(mesh, corners, lift, div):
@@ -301,28 +260,30 @@ def rotated(cu, cv, hw, hh, deg):
 
 
 def build_patch(meshes):
-    cu, cv, h, ang = 29.6, 10.9, 2.0, 10
-    decal(meshes.setdefault("Patch", Mesh()), rotated(cu, cv, h, h, ang), 0.03, 4)
+    cu, cv, h, ang = 17.6, 31.0, 2.2, -6
+    decal(meshes.setdefault("Patch", Mesh()), rotated(cu, cv, h, h, ang), 0.014, 6)
     st = meshes.setdefault("Stitches", Mesh())
     a = np.radians(ang)
     rot = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
     for k in (-1.0, 1.0):
         for off, turn in (((k, -h), 90), ((k, h), 90), ((-h, k), 0), ((h, k), 0)):
             c = np.array([cu, cv]) + rot @ np.array(off)
-            decal(st, rotated(c[0], c[1], 0.62, 0.23, ang + turn), 0.05, 1)
+            decal(st, rotated(c[0], c[1], 0.6, 0.24, ang + turn), 0.024, 2)
 
 
 def build_eyes(meshes):
-    for u in (20.9, 26.5):
-        v = 18.6
-        # eyes sit just proud of the hollow
-        p, _ = front_point(u, v, 0.0)
+    for u in (21.0, 27.0):
+        p, n = front_point(u, 20.4, 0.0)
+        out = np.array([n[0], 0.0, n[2]])
+        out /= np.linalg.norm(out)
+        up = np.array([0, 1.0, 0])
+        side = np.cross(out, up)                           # points to image right
+        axes = np.array([out, up, side])
         for name, du, dv, hw, hh, depth, fwd, seg, rings in (
-                ("EyeHalo", 0, 0, 1.70, 2.70, 0.025, -0.018, 12, 4),
-                ("Eyes", 0, 0, 1.30, 2.25, 0.075, 0.015, 12, 6),
-                ("Glints", -0.35, -0.95, 0.45, 0.60, 0.03, 0.085, 8, 4)):
-            centre = (p[0] - du * S, p[1] - dv * S, p[2] - 0.08 - fwd)
-            axes = np.array([[0, 0, -1.0], [0, 1.0, 0], [1.0, 0, 0]])
+                ("EyeHalo", 0, 0, 1.85, 2.55, 0.04, 0.010, 14, 4),
+                ("Eyes", 0, 0, 1.30, 1.95, 0.075, 0.030, 14, 6),
+                ("Glints", -0.35, -0.75, 0.45, 0.55, 0.03, 0.103, 8, 4)):
+            centre = p + out * fwd + side * du * S - up * dv * S
             blob(meshes.setdefault(name, Mesh()), centre, axes,
                  np.array([depth, hh * S, hw * S]), seg, rings)
 
@@ -354,8 +315,8 @@ assert(model and model:IsA("Model"), "Select the imported Kakurenbo model first"
 local look = {{
 {rows}
 }}
-local root = model:FindFirstChild("BodyBase", true)
-assert(root, "BodyBase mesh not found: check the mesh names after import")
+local root = model:FindFirstChild("{ROOT}", true)
+assert(root, "{ROOT} mesh not found: check the mesh names after import")
 for _, part in model:GetDescendants() do
 \tif part:IsA("MeshPart") then
 \t\tlocal entry = look[part.Name]
@@ -387,7 +348,6 @@ def main():
         os.path.dirname(os.path.abspath(__file__)), "..", "models", "kakurenbo")
     meshes = {}
     build_body(meshes)
-    build_hands(meshes)
     build_eyes(meshes)
     build_patch(meshes)
     write(meshes, out)

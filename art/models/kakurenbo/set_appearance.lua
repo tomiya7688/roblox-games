@@ -3,22 +3,27 @@
 local model = game:GetService("Selection"):Get()[1]
 assert(model and model:IsA("Model"), "Select the imported Kakurenbo model first")
 local look = {
-	BodyLight = {Color3.fromRGB(214, 203, 246), Enum.Material.SmoothPlastic},
-	BodyMid = {Color3.fromRGB(183, 168, 230), Enum.Material.SmoothPlastic},
-	BodyBase = {Color3.fromRGB(154, 136, 212), Enum.Material.SmoothPlastic},
-	BodyShade = {Color3.fromRGB(124, 104, 182), Enum.Material.SmoothPlastic},
+	Body01 = {Color3.fromRGB(208, 197, 242), Enum.Material.SmoothPlastic},
+	Body02 = {Color3.fromRGB(201, 189, 239), Enum.Material.SmoothPlastic},
+	Body03 = {Color3.fromRGB(194, 181, 236), Enum.Material.SmoothPlastic},
+	Body04 = {Color3.fromRGB(187, 173, 232), Enum.Material.SmoothPlastic},
+	Body05 = {Color3.fromRGB(180, 165, 228), Enum.Material.SmoothPlastic},
+	Body06 = {Color3.fromRGB(173, 157, 224), Enum.Material.SmoothPlastic},
+	Body07 = {Color3.fromRGB(166, 149, 219), Enum.Material.SmoothPlastic},
+	Body08 = {Color3.fromRGB(159, 141, 214), Enum.Material.SmoothPlastic},
+	Body09 = {Color3.fromRGB(152, 133, 208), Enum.Material.SmoothPlastic},
+	Body10 = {Color3.fromRGB(145, 126, 202), Enum.Material.SmoothPlastic},
+	Body11 = {Color3.fromRGB(138, 119, 195), Enum.Material.SmoothPlastic},
 	Underside = {Color3.fromRGB(86, 70, 138), Enum.Material.SmoothPlastic},
-	Face = {Color3.fromRGB(24, 18, 40), Enum.Material.SmoothPlastic},
-	HandL = {Color3.fromRGB(188, 174, 234), Enum.Material.SmoothPlastic},
-	HandR = {Color3.fromRGB(188, 174, 234), Enum.Material.SmoothPlastic},
+	Face = {Color3.fromRGB(26, 20, 42), Enum.Material.SmoothPlastic},
 	EyeHalo = {Color3.fromRGB(84, 122, 50), Enum.Material.Neon},
 	Eyes = {Color3.fromRGB(180, 236, 70), Enum.Material.Neon},
 	Glints = {Color3.fromRGB(240, 255, 185), Enum.Material.Neon},
-	Patch = {Color3.fromRGB(112, 90, 170), Enum.Material.SmoothPlastic},
-	Stitches = {Color3.fromRGB(226, 218, 250), Enum.Material.SmoothPlastic},
+	Patch = {Color3.fromRGB(118, 98, 176), Enum.Material.SmoothPlastic},
+	Stitches = {Color3.fromRGB(214, 206, 240), Enum.Material.SmoothPlastic},
 }
-local root = model:FindFirstChild("BodyBase", true)
-assert(root, "BodyBase mesh not found: check the mesh names after import")
+local root = model:FindFirstChild("Body06", true)
+assert(root, "Body06 mesh not found: check the mesh names after import")
 for _, part in model:GetDescendants() do
 	if part:IsA("MeshPart") then
 		local entry = look[part.Name]

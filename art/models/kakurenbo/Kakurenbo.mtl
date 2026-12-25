@@ -1,23 +1,65 @@
-newmtl BodyLight
-Kd 0.8392 0.7961 0.9647
+newmtl Body01
+Kd 0.8157 0.7725 0.9490
 Ka 0 0 0
 Ks 0 0 0
 illum 1
 
-newmtl BodyMid
-Kd 0.7176 0.6588 0.9020
+newmtl Body02
+Kd 0.7882 0.7412 0.9373
 Ka 0 0 0
 Ks 0 0 0
 illum 1
 
-newmtl BodyBase
-Kd 0.6039 0.5333 0.8314
+newmtl Body03
+Kd 0.7608 0.7098 0.9255
 Ka 0 0 0
 Ks 0 0 0
 illum 1
 
-newmtl BodyShade
-Kd 0.4863 0.4078 0.7137
+newmtl Body04
+Kd 0.7333 0.6784 0.9098
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Body05
+Kd 0.7059 0.6471 0.8941
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Body06
+Kd 0.6784 0.6157 0.8784
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Body07
+Kd 0.6510 0.5843 0.8588
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Body08
+Kd 0.6235 0.5529 0.8392
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Body09
+Kd 0.5961 0.5216 0.8157
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Body10
+Kd 0.5686 0.4941 0.7922
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Body11
+Kd 0.5412 0.4667 0.7647
 Ka 0 0 0
 Ks 0 0 0
 illum 1
@@ -29,19 +71,7 @@ Ks 0 0 0
 illum 1
 
 newmtl Face
-Kd 0.0941 0.0706 0.1569
-Ka 0 0 0
-Ks 0 0 0
-illum 1
-
-newmtl HandL
-Kd 0.7373 0.6824 0.9176
-Ka 0 0 0
-Ks 0 0 0
-illum 1
-
-newmtl HandR
-Kd 0.7373 0.6824 0.9176
+Kd 0.1020 0.0784 0.1647
 Ka 0 0 0
 Ks 0 0 0
 illum 1
@@ -65,13 +95,13 @@ Ks 0 0 0
 illum 1
 
 newmtl Patch
-Kd 0.4392 0.3529 0.6667
+Kd 0.4627 0.3843 0.6902
 Ka 0 0 0
 Ks 0 0 0
 illum 1
 
 newmtl Stitches
-Kd 0.8863 0.8549 0.9804
+Kd 0.8392 0.8078 0.9412
 Ka 0 0 0
 Ks 0 0 0
 illum 1
