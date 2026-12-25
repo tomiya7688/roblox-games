@@ -10,6 +10,7 @@ export type ProfileData = {
 	owned: { [string]: string },
 	dex: { [string]: boolean },
 	followers: { string },
+	session: string?, -- 読み込みごとの印。Persistence が付けて保存時に照合する
 }
 
 local Profile = {}
@@ -31,6 +32,7 @@ local function copy(p: ProfileData): ProfileData
 		owned = owned,
 		dex = dex,
 		followers = followers,
+		session = p.session,
 	}
 end
 
