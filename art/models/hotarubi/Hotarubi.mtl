@@ -1,0 +1,57 @@
+newmtl Body
+Kd 0.9804 0.9333 0.8314
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Lids
+Kd 0.2902 0.2039 0.2275
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Mouth
+Kd 0.6588 0.4235 0.4392
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Flame1
+Kd 1.0000 0.7216 0.2745
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.75
+
+newmtl FlameCore1
+Kd 1.0000 0.9412 0.6745
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Flame2
+Kd 1.0000 0.7216 0.2745
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.75
+
+newmtl FlameCore2
+Kd 1.0000 0.9412 0.6745
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
+newmtl Flame3
+Kd 1.0000 0.7216 0.2745
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.75
+
+newmtl FlameCore3
+Kd 1.0000 0.9412 0.6745
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+
