@@ -5,9 +5,7 @@ assert(model and model:IsA("Model"), "Select the imported Honyomi model first")
 local look = {
 	Body = {Color3.fromRGB(160, 180, 205), Enum.Material.Fabric},
 	Frames = {Color3.fromRGB(34, 38, 60), Enum.Material.SmoothPlastic},
-	Lenses = {Color3.fromRGB(228, 240, 248), Enum.Material.SmoothPlastic},
 	Eyes = {Color3.fromRGB(30, 34, 54), Enum.Material.SmoothPlastic},
-	Glints = {Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic},
 	Mouth = {Color3.fromRGB(38, 40, 62), Enum.Material.SmoothPlastic},
 	Cover = {Color3.fromRGB(72, 82, 116), Enum.Material.Fabric},
 	Pages = {Color3.fromRGB(242, 236, 216), Enum.Material.SmoothPlastic},

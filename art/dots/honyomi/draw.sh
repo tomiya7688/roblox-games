@@ -4,7 +4,7 @@
 # Soft, fluffy sheet: domed top, gently bulging sides (widest around the belly), billowy scalloped hem.
 # One continuous dark outline, no legs, spikes or antennae.
 # Two tiny rounded hand bumps on the sides hold the open book: two cream pages with a centre fold,
-# text lines, and a rose cover rim. The book sits well below the face (round wire glasses, dot eyes, small smile).
+# text lines, and a rose cover rim. The book sits well below the face (thin round frames with clear lenses, small vertical dot eyes, small smile).
 # Drawing goes through the dot_editor backend (PixelCommandAPI) in one process.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -119,34 +119,36 @@ BOOK &= MASK
 BOOK_RIM = {p for p in BOOK if any(n not in BOOK for n in nb(p))}
 COVER = BOOK - PAGES - BOOK_RIM
 
-# round wire glasses: one 7x6 lens template, mirrored for the other eye, with a 2px bridge
+# thin round frames: one 8x7 lens template (1px dark ring), mirrored about x=23.5 for the other eye.
+# Lenses are clear: the body colour shows through, with at most one tiny glint.
+# Each eye is a small separate vertical dot (2 wide x 3 tall) centred inside its lens (E),
+# so it is clearly smaller than the lens. A 2px bridge joins the frames.
 LENS_ROWS = [
-    ".KKKKK.",
-    "KWGGGGK",
-    "KGGKGGK",
-    "KGGKGGK",
-    "KGGGGGK",
-    ".KKKKK.",
+    ".KKKKKK.",
+    "K......K",
+    "KW.EE..K",
+    "K..EE..K",
+    "K..EE..K",
+    "K......K",
+    ".KKKKKK.",
 ]
 FRAME = set()
-GLASS = set()
 GLINT = set()
 EYES = set()
-for ox in (16, 25):                       # left lens x16..22, right lens x25..31
+for ox in (15, 25):                       # left lens x15..22, right lens x25..32
     for r, row in enumerate(LENS_ROWS):
         for c, ch in enumerate(row):
             p = (ox + c, 17 + r)
             if ch == "K":
                 FRAME.add(p)
-            elif ch == "G":
-                GLASS.add(p)
             elif ch == "W":
                 GLINT.add(p)
-    EYES |= {(ox + 3, 19), (ox + 3, 20)}
+            elif ch == "E":
+                EYES.add(p)
 FRAME |= {(23, 18), (24, 18)}            # bridge
 
-# small smile, well above the book
-SMILE = {(21, 24), (22, 25), (23, 25), (24, 25), (25, 25), (26, 24)}
+# small smile, below the lenses and well above the book
+SMILE = {(21, 25), (22, 26), (23, 26), (24, 26), (25, 26), (26, 25)}
 
 # text lines on each page (short lines, kept off the fold and the outer margin)
 TEXT_PIX = set()
@@ -206,9 +208,7 @@ for p in PAGES:
 for p in TEXT_PIX:
     color[p] = TEXT
 
-# glasses: lens glass, glints, dark frame; eyes; smile
-for p in GLASS:
-    color[p] = LENS
+# glasses: clear lenses (body colour left as is), tiny glints, thin dark frame; eyes; smile
 for p in GLINT:
     color[p] = LENS_GLINT
 for p in FRAME:

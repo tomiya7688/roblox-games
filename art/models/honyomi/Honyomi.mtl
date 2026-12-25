@@ -12,22 +12,8 @@ Ks 0 0 0
 illum 1
 d 1
 
-newmtl Lenses
-Kd 0.8941 0.9412 0.9725
-Ka 0 0 0
-Ks 0 0 0
-illum 1
-d 1
-
 newmtl Eyes
 Kd 0.1176 0.1333 0.2118
-Ka 0 0 0
-Ks 0 0 0
-illum 1
-d 1
-
-newmtl Glints
-Kd 1.0000 1.0000 1.0000
 Ka 0 0 0
 Ks 0 0 0
 illum 1

@@ -28,9 +28,7 @@ N_TH = 50
 COLOURS = {
     "Body":   ((160, 180, 205), "Fabric"),
     "Frames": ((34, 38, 60), "SmoothPlastic"),
-    "Lenses": ((228, 240, 248), "SmoothPlastic"),
     "Eyes":   ((30, 34, 54), "SmoothPlastic"),
-    "Glints": ((255, 255, 255), "SmoothPlastic"),
     "Mouth":  ((38, 40, 62), "SmoothPlastic"),
     "Cover":  ((72, 82, 116), "Fabric"),
     "Pages":  ((242, 236, 216), "SmoothPlastic"),
@@ -62,9 +60,9 @@ def profile(th, s):
     # fluff: a soft uneven billow on the sides and back, never dipping inwards
     calm = 1 - 0.95 * np.clip(np.cos(th), 0, 1) ** 0.5
     billow = np.exp(-((v - 27 - 3 * np.sin(2 * th + 0.5)) / 7.0) ** 2)
-    r = r + calm * billow * (0.55 + 0.25 * np.sin(3 * th + 1))
+    r = r + calm * billow * (1.3 + 0.35 * np.sin(3 * th + 1))
     # soft upright puffs from the crown down, like air under the cloth (never horizontal)
-    r = r + 0.45 * calm * smoothstep((v - 7) / 10) * np.cos(5 * th + 0.7 * np.sin(2 * th))
+    r = r + 0.85 * calm * smoothstep((v - 7) / 10) * np.cos(5 * th + 0.7 * np.sin(2 * th))
     # the sheet swells forward where the hands hold the book
     for side in (-1, 1):
         da = np.angle(np.exp(1j * (th - side * 0.82)))
@@ -171,28 +169,40 @@ def flat_disc(mesh, c, x, y, n, rx, ry, seg, dome=0.0):
         mesh.tri(*(tri if np.cross(p[1] - p[0], p[2] - p[0]) @ n > 0 else (hub, b, a)))
 
 
+def small_eye(mesh, u, v):
+    """Small upright black rounded rectangle lying on the cloth."""
+    hub = mesh.vert(*front_point(u, v, 0.3 * S))
+    ring = []
+    for a in np.linspace(0, 2 * np.pi, 16, endpoint=False):
+        du, dv = (np.sign(f) * abs(f) ** 0.6 for f in (np.cos(a), np.sin(a)))
+        ring.append(mesh.vert(*front_point(u + 0.6 * du, v + 1.05 * dv, 0.22 * S)))
+    for i in range(len(ring)):
+        a, b = ring[i], ring[(i + 1) % len(ring)]
+        p, q, r = (mesh.v[k] for k in (hub, a, b))
+        mesh.tri(*((hub, a, b) if np.cross(q - p, r - p) @ mesh.n[hub] > 0 else (hub, b, a)))
+
+
 def build_face(meshes):
+    """Thin empty round frames (no lens fill) with small separate eyes inside."""
     frames = meshes.setdefault("Frames", Mesh())
-    lens_r, lenses = 3.55, []
+    lens_r, lenses = 3.45, []
     for cu, sgn in ((19.3, -1), (28.7, 1)):
-        c, x, y, n = face_frame(cu, 20.0, 0.75)
+        c, x, y, n = face_frame(cu, 20.0, 0.6)
         lenses.append((c, x))
-        flat_disc(meshes.setdefault("Lenses", Mesh()), c, x, y, n, lens_r, lens_r, 20, 0.25)
-        ang = np.linspace(0, 2 * np.pi, 21)
-        tube(frames, [c + (x * np.cos(a) + y * np.sin(a)) * lens_r * S for a in ang], 0.5, 6)
-        flat_disc(meshes.setdefault("Eyes", Mesh()), c + n * 0.42 * S, x, y, n, 0.95, 1.45, 12, 0.2)
-        flat_disc(meshes.setdefault("Glints", Mesh()), c + (n * 0.75 - x * 0.35 + y * 0.6) * S,
-                  x, y, n, 0.38, 0.42, 8)
-        # temple arm hugging the head back to the side
-        th0 = np.arcsin((cu + sgn * lens_r - CU) / 11.7)
+        ang = np.linspace(0, 2 * np.pi, 25)
+        tube(frames, [c + (x * np.cos(a) + y * np.sin(a)) * lens_r * S for a in ang], 0.25, 5)
+        small_eye(meshes.setdefault("Eyes", Mesh()), cu, 20.2)
+        # short temple arm lying on the cloth, its end tucked under the surface
+        th0 = np.arcsin((cu + sgn * lens_r - CU) / side_radius(20.0))
         arm = [c + x * sgn * lens_r * S]
-        for th in np.linspace(th0, sgn * 1.55, 6)[1:]:
+        for k, th in enumerate(np.linspace(th0, sgn * 1.2, 9)[1:], 1):
             s = DOME_S + (1 - DOME_S) * (19.8 - DOME_CY) / (hem(th) - DOME_CY)
-            arm.append(surface(th, s) + surface_normal(th, s) * 0.45 * S)
-        tube(frames, arm, 0.36, 5)
+            lift = np.interp(k, [1, 5, 8], [0.3, 0.12, -0.35])
+            arm.append(surface(th, s) + surface_normal(th, s) * lift * S)
+        tube(frames, arm, 0.22, 5)
     (ca, xa), (cb, xb) = lenses                            # bridge
     tube(frames, [ca + xa * lens_r * S, front_point(CU, 19.2, 1.7 * S)[0], cb - xb * lens_r * S],
-         0.42, 6)
+         0.25, 5)
     x = np.linspace(-1, 1, 9)
     smile = [front_point(CU + 2.4 * k, 25.0 + 0.95 * (1 - k * k), 0.25 * S)[0] for k in x]
     tube(meshes.setdefault("Mouth", Mesh()), smile, 0.42, 6)
