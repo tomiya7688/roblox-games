@@ -32,15 +32,12 @@ def shade(color, material, pts, normals, view, lights):
     if max(color) < 200:                                   # face: no glow, no rim
         return cloth_lib.cloth_shade(color, normals, view, rim=0.0)
     # the sheet glows from within: warm on every side (front and back lit alike), never grey
-    mirrored = np.array(normals)
-    mirrored[..., 2] = -np.abs(mirrored[..., 2])
-    k = np.array((0.6, 0.55, -0.55))
-    lit = np.clip(mirrored @ (k / np.linalg.norm(k)) * 0.7 + 0.3, 0, 1)[..., None]
-    shadow, light = np.array([0.88, 0.70, 0.54]), np.array([1.0, 0.99, 0.94])
+    lit = np.clip(normals @ cloth_lib.camera_key(view) * 0.8 + 0.25, 0, 1)[..., None]
+    shadow, light = np.array([0.82, 0.60, 0.43]), np.array([1.0, 0.99, 0.93])
     out = base * (shadow + (light - shadow) * lit)
-    edge = (1 - np.clip(-(normals * view).sum(-1), 0, 1))[..., None] ** 2.2
-    out = out + edge * 0.6 * (np.array((255, 244, 196)) / 255 - out)
-    glow = np.array([255, 180, 90]) / 255 * 0.14
+    edge = (1 - np.clip(-(normals * view).sum(-1), 0, 1))[..., None] ** 2.5
+    out = out + edge * 0.7 * (np.array((255, 246, 205)) / 255 - out)
+    glow = np.array([255, 180, 90]) / 255 * 0.08
     return np.clip(1 - (1 - out) * (1 - glow), 0, 1)
 
 

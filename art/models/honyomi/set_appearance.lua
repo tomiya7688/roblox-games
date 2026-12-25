@@ -38,7 +38,7 @@ model.Name = "Honyomi"
 -- soft pale rim around the whole ghost (Roblox shows at most 31 Highlights at once)
 local rim = Instance.new("Highlight")
 rim.Name = "SoftRim"
-rim.FillColor, rim.FillTransparency = Color3.fromRGB(200, 222, 250), 0.92
+rim.FillColor, rim.FillTransparency = Color3.fromRGB(200, 222, 250), 0.96
 rim.OutlineColor, rim.OutlineTransparency = Color3.fromRGB(214, 232, 255), 0.55
 rim.DepthMode = Enum.HighlightDepthMode.Occluded
 rim.Parent = model

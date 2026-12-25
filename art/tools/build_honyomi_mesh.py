@@ -14,16 +14,16 @@ import numpy as np
 
 from build_ghost_mesh import Mesh, blob, smoothstep
 from build_nebosuke_mesh import loft
-from cloth_lib import drape_folds
+from cloth_lib import soft_pleats
 
 S, LIFT = 0.13, 0.8
 CU, BOTTOM = 24.0, 41.5
 TOP, DOME_CY, R = 5.0, 16.5, 11.45
 DOME_P = 2.1
-HEM, LOBES = 39.6, 5
+HEM, FOLDS = 39.6, 7
 DOME_S = 0.36
 DRIFT = 2.8
-N_TH = 50
+N_TH = 58
 
 COLOURS = {
     "Body":   ((160, 180, 205), "Fabric"),
@@ -39,7 +39,8 @@ COLOURS = {
 
 def hem(th):
     """Lower edge: soft uneven scallops, longer at the back."""
-    return HEM + 1.45 * np.cos(LOBES * th) + 0.5 * np.cos(2 * th + 0.6) - 0.5 * np.cos(th)
+    scallop = soft_pleats(th, 1.0, 0.0, 1.0, FOLDS, 0.5)
+    return HEM + 2.3 * scallop + 0.5 * np.cos(2 * th + 0.6) - 0.5 * np.cos(th)
 
 
 def side_radius(v):
@@ -54,15 +55,12 @@ def profile(th, s):
     dome_v = DOME_CY - (DOME_CY - TOP) * np.clip(np.cos(phi), 0, 1) ** (2 / DOME_P)
     v = np.where(s < DOME_S, dome_v, DOME_CY + (hem(th) - DOME_CY) * k)
     r = np.where(s < DOME_S, R * np.sin(phi) ** (2 / DOME_P), side_radius(v))
-    # shallow folds that only open near the hem
-    r = r + drape_folds(th, v, 19.0, 38.0, lobes=LOBES, hem_depth=1.1, pleats=7,
-                        pleat_depth=1.75, face_calm=0.9)
+    # soft hanging folds: from under the crown, deeper towards the hem; face and book stay calm
+    r = r + soft_pleats(th, v, 9.0, 36.0, FOLDS, 1.6, calm_v=34.0, calm=0.92)
     # fluff: a soft uneven billow on the sides and back, never dipping inwards
     calm = 1 - 0.95 * np.clip(np.cos(th), 0, 1) ** 0.5
     billow = np.exp(-((v - 27 - 3 * np.sin(2 * th + 0.5)) / 7.0) ** 2)
-    r = r + calm * billow * (1.3 + 0.35 * np.sin(3 * th + 1))
-    # soft upright puffs from the crown down, like air under the cloth (never horizontal)
-    r = r + 0.85 * calm * smoothstep((v - 7) / 10) * np.cos(5 * th + 0.7 * np.sin(2 * th))
+    r = r + calm * billow * (0.8 + 0.25 * np.sin(3 * th + 1))
     # the sheet swells forward where the hands hold the book
     for side in (-1, 1):
         da = np.angle(np.exp(1j * (th - side * 0.82)))
@@ -146,29 +144,6 @@ def tube(mesh, path, radius, seg):
     loft(mesh, grid, lambda k, p: p - path[k])
 
 
-def face_frame(u, v, lift):
-    p, n = front_point(u, v, lift * S)
-    x = np.cross([0, 1.0, 0], n)
-    x /= np.linalg.norm(x)
-    if x[0] > 0:                                           # x = image right = -X
-        x = -x
-    y = np.cross(n, x)
-    if y[1] < 0:
-        y = -y
-    return p, x, y, n
-
-
-def flat_disc(mesh, c, x, y, n, rx, ry, seg, dome=0.0):
-    hub = mesh.vert(c + n * dome * S, n)
-    ring = [mesh.vert(c + (x * rx * np.cos(a) + y * ry * np.sin(a)) * S, n)
-            for a in np.linspace(0, 2 * np.pi, seg, endpoint=False)]
-    for i in range(seg):
-        a, b = ring[i], ring[(i + 1) % seg]
-        tri = (hub, a, b)
-        p = [mesh.v[q] for q in tri]
-        mesh.tri(*(tri if np.cross(p[1] - p[0], p[2] - p[0]) @ n > 0 else (hub, b, a)))
-
-
 def small_eye(mesh, u, v):
     """Small upright black rounded rectangle lying on the cloth."""
     hub = mesh.vert(*front_point(u, v, 0.3 * S))
@@ -185,23 +160,22 @@ def small_eye(mesh, u, v):
 def build_face(meshes):
     """Thin empty round frames (no lens fill) with small separate eyes inside."""
     frames = meshes.setdefault("Frames", Mesh())
-    lens_r, lenses = 3.45, []
+    lens_r = 3.45
     for cu, sgn in ((19.3, -1), (28.7, 1)):
-        c, x, y, n = face_frame(cu, 20.0, 0.6)
-        lenses.append((c, x))
-        ang = np.linspace(0, 2 * np.pi, 25)
-        tube(frames, [c + (x * np.cos(a) + y * np.sin(a)) * lens_r * S for a in ang], 0.25, 5)
+        # the ring is wrapped onto the face (round from the front, never floating from the side)
+        tube(frames, [front_point(cu + lens_r * np.cos(a), 20.0 + lens_r * np.sin(a), 0.4 * S)[0]
+                      for a in np.r_[np.linspace(0, 2 * np.pi, 24, endpoint=False), 0.0]], 0.25, 5)
         small_eye(meshes.setdefault("Eyes", Mesh()), cu, 20.2)
         # short temple arm lying on the cloth, its end tucked under the surface
         th0 = np.arcsin((cu + sgn * lens_r - CU) / side_radius(20.0))
-        arm = [c + x * sgn * lens_r * S]
+        arm = [front_point(cu + sgn * lens_r, 20.0, 0.4 * S)[0]]
         for k, th in enumerate(np.linspace(th0, sgn * 1.2, 9)[1:], 1):
             s = DOME_S + (1 - DOME_S) * (19.8 - DOME_CY) / (hem(th) - DOME_CY)
             lift = np.interp(k, [1, 5, 8], [0.3, 0.12, -0.35])
             arm.append(surface(th, s) + surface_normal(th, s) * lift * S)
         tube(frames, arm, 0.22, 5)
-    (ca, xa), (cb, xb) = lenses                            # bridge
-    tube(frames, [ca + xa * lens_r * S, front_point(CU, 19.2, 1.7 * S)[0], cb - xb * lens_r * S],
+    tube(frames, [front_point(u, v, 0.5 * S)[0] for u, v in               # bridge
+                  ((19.3 + lens_r, 20.0), (22.9, 19.3), (CU, 19.0), (25.1, 19.3), (28.7 - lens_r, 20.0))],
          0.25, 5)
     x = np.linspace(-1, 1, 9)
     smile = [front_point(CU + 2.4 * k, 25.0 + 0.95 * (1 - k * k), 0.25 * S)[0] for k in x]
@@ -338,7 +312,7 @@ model.Name = "Honyomi"
 -- soft pale rim around the whole ghost (Roblox shows at most 31 Highlights at once)
 local rim = Instance.new("Highlight")
 rim.Name = "SoftRim"
-rim.FillColor, rim.FillTransparency = Color3.fromRGB(200, 222, 250), 0.92
+rim.FillColor, rim.FillTransparency = Color3.fromRGB(200, 222, 250), 0.96
 rim.OutlineColor, rim.OutlineTransparency = Color3.fromRGB(214, 232, 255), 0.55
 rim.DepthMode = Enum.HighlightDepthMode.Occluded
 rim.Parent = model

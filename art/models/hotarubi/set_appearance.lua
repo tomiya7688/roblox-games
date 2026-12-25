@@ -50,7 +50,7 @@ for i, offset in { Vector3.new(0, 0.6, -2.8), Vector3.new(0, 0.6, 2.8), Vector3.
 	at.Name = "GlowPoint" .. i
 	at.Parent = root
 	at.WorldPosition = model:GetBoundingBox().Position + root.CFrame:VectorToWorldSpace(offset)
-	light(at, 8, 0.6, Color3.fromRGB(255, 205, 118))
+	light(at, 7, 0.45, Color3.fromRGB(255, 205, 118))
 end
 for i = 1, 3 do
 	local core = model:FindFirstChild("FlameCore" .. i, true)
@@ -61,7 +61,7 @@ end
 -- soft golden rim around the whole ghost (Roblox shows at most 31 Highlights at once)
 local rim = Instance.new("Highlight")
 rim.Name = "GoldenGlow"
-rim.FillColor, rim.FillTransparency = Color3.fromRGB(255, 214, 130), 0.86
+rim.FillColor, rim.FillTransparency = Color3.fromRGB(255, 214, 130), 0.95
 rim.OutlineColor, rim.OutlineTransparency = Color3.fromRGB(255, 214, 120), 0.45
 rim.DepthMode = Enum.HighlightDepthMode.Occluded
 rim.Parent = model

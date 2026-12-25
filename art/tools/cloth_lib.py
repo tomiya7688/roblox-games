@@ -66,3 +66,28 @@ def render_veiled(plain_render, data, azimuth, centre, extent, transparency):
     for name, t in transparency.items():
         img += t * (draw(name) - full)
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def camera_key(view, side=-0.85, up=0.45, towards=0.4):
+    """Preview key light that rakes across the model from the camera's side, so folds read in every view."""
+    fwd = view.reshape(-1, 3).mean(0)
+    fwd /= np.linalg.norm(fwd)
+    right = np.cross(fwd, [0.0, 1.0, 0.0])
+    right /= np.linalg.norm(right)
+    k = right * side + np.array([0.0, up, 0.0]) - fwd * towards
+    return k / np.linalg.norm(k)
+
+
+def soft_pleats(th, v, top, bottom, n=8, depth=0.9, calm_v=None, calm=0.9):
+    """Radius offset (art px) of round-ridged hanging folds, deepening from v=top to v=bottom.
+
+    Vertical only (never bands). calm_v damps the upper front down to that row (the face).
+    """
+    low = _smooth((v - top) / (bottom - top))
+    phi = n / 2 * th + 0.55 * np.sin(2 * th + 1.0) + 0.3 * np.sin(3 * th) - 0.5 * low
+    ridge = np.sqrt(np.cos(phi) ** 2 + 0.02) - 0.66
+    amp = 1 + 0.25 * np.sin(2 * th - 0.7)
+    if calm_v is not None:
+        front = np.clip(np.cos(th), 0, 1) ** 1.5 * (1 - _smooth((v - calm_v) / 7.0))
+        amp = amp * (1 - calm * front)
+    return 2 * depth * low * amp * ridge

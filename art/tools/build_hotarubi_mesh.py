@@ -6,7 +6,7 @@ Layout is in art pixels of dots/hotarubi/hotarubi.png (48x48 grid): u = image ri
 v = image down. Model space: studs, Y up, front faces -Z (so image right = -X).
 Same approach as build_ghost_mesh.py / build_nebosuke_mesh.py (helpers reused).
 The sheet is one opaque, air-filled cloth surface in ONE colour: a plump dome whose sides only
-widen (no waist), a hem that billows out and lifts at the back, shallow folds near the hem only.
+widen (no waist), a hem that billows out and lifts at the back, soft round-ridged folds that deepen towards the hem.
 """
 import os
 import sys
@@ -16,17 +16,17 @@ import numpy as np
 
 from build_ghost_mesh import Mesh, smoothstep
 from build_nebosuke_mesh import loft
-from cloth_lib import drape_folds
+from cloth_lib import soft_pleats
 
 S, LIFT = 0.13, 0.8
 CU, BOTTOM = 24.0, 41.5
 TOP, DOME_CY, R = 6.0, 18.0, 11.7
 DOME_P = 2.15
-HEM, WAVE, LOBES = 39.6, 1.25, 5
+HEM, WAVE, FOLDS = 39.6, 2.0, 7
 DOME_S = 0.36
 HAND_V, HAND_OUT = 27.2, 2.2
 DRIFT = 1.8                    # how far the hem trails backwards (art px)
-N_TH = 48
+N_TH = 64
 
 # (centre u, centre v, height, half-width, tip lean, depth z in art px; negative = front)
 WISPS = [(7.5, 19.0, 8.5, 2.7, -1.0, -2.0),
@@ -47,7 +47,8 @@ FLAME_TRANSPARENCY = 0.25
 
 def hem(th):
     """Lower edge: soft scallops, lifted at the back as if the air carries it."""
-    return HEM + WAVE * np.cos(LOBES * th) + 0.4 * np.cos(2 * th + 0.6) + 1.0 * np.cos(th)
+    scallop = soft_pleats(th, 1.0, 0.0, 1.0, FOLDS, 0.5)      # hem points hang from the fold ridges
+    return HEM + WAVE * scallop + 0.4 * np.cos(2 * th + 0.6) + 1.0 * np.cos(th)
 
 
 def side_radius(v):
@@ -63,11 +64,8 @@ def profile(th, s):
     dome_v = DOME_CY - (DOME_CY - TOP) * np.clip(np.cos(phi), 0, 1) ** (2 / DOME_P)
     v = np.where(s < DOME_S, dome_v, DOME_CY + (hem(th) - DOME_CY) * k)
     r = np.where(s < DOME_S, R * np.sin(phi) ** (2 / DOME_P), side_radius(v))
-    r = r + drape_folds(th, v, 26.0, 39.0, lobes=LOBES, hem_depth=0.75, pleats=7,
-                        pleat_depth=1.0, face_calm=0.85)
-    # soft upright puffs, like a sheet full of air (vertical only, never bands)
-    calm = 1 - 0.95 * np.clip(np.cos(th), 0, 1) ** 0.5
-    r = r + 0.5 * calm * smoothstep((v - 9) / 10) * np.cos(5 * th + 0.7 * np.sin(2 * th))
+    # soft hanging folds: from under the crown, deeper towards the billowing hem
+    r = r + soft_pleats(th, v, 10.0, 37.0, FOLDS, 1.45, calm_v=28.0)
     r = r - 0.7 * np.clip((s - 0.9) / 0.1, 0, 1) ** 2             # plump rounded edge
     return r, v
 
@@ -97,8 +95,8 @@ def surface_normal(th, s):
 def build_body(meshes):
     ths = np.linspace(-np.pi, np.pi, N_TH + 1)
     n_col = N_TH
-    ts = np.r_[np.linspace(0, DOME_S, 10), np.linspace(DOME_S, 0.82, 12)[1:],
-               np.linspace(0.82, 1, 6)[1:]]
+    ts = np.r_[np.linspace(0, DOME_S, 9), np.linspace(DOME_S, 0.82, 11)[1:],
+               np.linspace(0.82, 1, 5)[1:]]
     m = meshes.setdefault("Body", Mesh())
     TH, TS = np.meshgrid(ths, ts, indexing="ij")
     P, N = surface(TH, TS), surface_normal(TH, TS)
@@ -196,9 +194,9 @@ def flame(mesh, base, height, width, lean, seg, rings):
 def build_wisps(meshes):
     for i, (u, v, h, w, lean, z) in enumerate(WISPS, 1):
         base = np.array([-(u - CU) * S, (BOTTOM - v - h / 2) * S + LIFT, z * S])
-        flame(meshes.setdefault(f"Flame{i}", Mesh()), base, h, w, lean, 16, 12)
+        flame(meshes.setdefault(f"Flame{i}", Mesh()), base, h, w, lean, 12, 10)
         flame(meshes.setdefault(f"FlameCore{i}", Mesh()), base + np.array([0, 0.11 * h * S, 0]),
-              h * 0.55, w * 0.55, lean * 0.45, 10, 8)
+              h * 0.55, w * 0.55, lean * 0.45, 8, 6)
 
 
 def write(meshes, out):
@@ -271,7 +269,7 @@ for i, offset in {{ Vector3.new(0, 0.6, -2.8), Vector3.new(0, 0.6, 2.8), Vector3
 \tat.Name = "GlowPoint" .. i
 \tat.Parent = root
 \tat.WorldPosition = model:GetBoundingBox().Position + root.CFrame:VectorToWorldSpace(offset)
-\tlight(at, 8, 0.6, Color3.fromRGB(255, 205, 118))
+\tlight(at, 7, 0.45, Color3.fromRGB(255, 205, 118))
 end
 for i = 1, {len(WISPS)} do
 \tlocal core = model:FindFirstChild("FlameCore" .. i, true)
@@ -282,7 +280,7 @@ end
 -- soft golden rim around the whole ghost (Roblox shows at most 31 Highlights at once)
 local rim = Instance.new("Highlight")
 rim.Name = "GoldenGlow"
-rim.FillColor, rim.FillTransparency = Color3.fromRGB(255, 214, 130), 0.86
+rim.FillColor, rim.FillTransparency = Color3.fromRGB(255, 214, 130), 0.95
 rim.OutlineColor, rim.OutlineTransparency = Color3.fromRGB(255, 214, 120), 0.45
 rim.DepthMode = Enum.HighlightDepthMode.Occluded
 rim.Parent = model
