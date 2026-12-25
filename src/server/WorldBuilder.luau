@@ -2,7 +2,7 @@
 -- 床は部屋ごとに下端の1スタッド下に張り、階段の上り口だけ穴を開ける。
 -- 天井は上に部屋が無い所だけ張る（屋外の庭は張らない）。
 -- 壁は同じ階で隣り合う部屋の境に1枚ずつ。door の所だけ戸口を開ける。
-local WorldLayout = require("../shared/WorldLayout")
+local WorldLayout = require(game:GetService("ReplicatedStorage").Shared.WorldLayout)
 
 type V3 = { x: number, y: number, z: number }
 type Rect = { x0: number, z0: number, x1: number, z1: number }
@@ -82,13 +82,14 @@ local function stairHolesAbove(r: WorldLayout.Room): { Rect }
 	return holes
 end
 
-local function hasDoor(aId: string, bId: string): boolean
+-- 2部屋をつなぐ door のリンク（無ければ nil）。
+local function findDoor(aId: string, bId: string): WorldLayout.Link?
 	for _, l in WorldLayout.links do
 		if l.kind == "door" and ((l.a == aId and l.b == bId) or (l.a == bId and l.b == aId)) then
-			return true
+			return l
 		end
 	end
-	return false
+	return nil
 end
 
 local function hasRoomAbove(r: WorldLayout.Room): boolean
@@ -132,11 +133,12 @@ local function buildSharedWall(folder: Instance, a: WorldLayout.Room, b: WorldLa
 		end
 	end
 	local name = `Wall_{a.id}_{b.id}`
-	if not hasDoor(a.id, b.id) then
+	local doorLink = findDoor(a.id, b.id)
+	if not doorLink then
 		seg(w.from, w.to, name)
 		return
 	end
-	local center = (w.from + w.to) / 2
+	local center = WorldLayout.doorCenter(doorLink)
 	local d0 = center - WorldLayout.DOOR_WIDTH / 2
 	local d1 = center + WorldLayout.DOOR_WIDTH / 2
 	seg(w.from, d0, name .. "_L")

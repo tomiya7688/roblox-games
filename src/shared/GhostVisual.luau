@@ -17,7 +17,8 @@ local EYE_X = 0.6
 local EYE_Y = 0.3
 local EYE_Z = -1.4
 
--- 仮の形: 半透明の球に目を2つ付けた Model。目は body に溶接し、当たり判定を持たせない。
+-- 仮の形: 半透明の球に目を2つ付けた Model。全パーツを固定（Anchored）し、当たり判定を持たせない。
+-- 動かすのは Model:PivotTo で行う（固定でも PivotTo で全体が動く）。
 local function placeholder(ghostId: string, rarity: string): Model
 	local model = Instance.new("Model")
 	model.Name = ghostId
@@ -28,6 +29,7 @@ local function placeholder(ghostId: string, rarity: string): Model
 	body.Size = Vector3.new(BODY_SIZE, BODY_SIZE, BODY_SIZE)
 	body.Color = RARITY_COLOR[rarity]
 	body.Transparency = 0.2
+	body.Anchored = true
 	body.CanCollide = false
 	body.Parent = model
 	model.PrimaryPart = body
@@ -38,15 +40,10 @@ local function placeholder(ghostId: string, rarity: string): Model
 		eye.Shape = Enum.PartType.Ball
 		eye.Size = Vector3.new(EYE_SIZE, EYE_SIZE, EYE_SIZE)
 		eye.Color = Color3.new(0, 0, 0)
+		eye.Anchored = true
 		eye.CanCollide = false
-		eye.Massless = true
 		eye.CFrame = body.CFrame * CFrame.new(sx, EYE_Y, EYE_Z)
 		eye.Parent = model
-
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = body
-		weld.Part1 = eye
-		weld.Parent = eye
 	end
 
 	return model

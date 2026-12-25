@@ -170,6 +170,47 @@ test("stairs link adjacent floors and their opening lies inside both rooms", fun
 	eq(stairs >= 3, true)
 end)
 
+local function rectsIntersect(a, b): boolean
+	return a.x0 < b.x1 and b.x0 < a.x1 and a.z0 < b.z1 and b.z0 < a.z1
+end
+
+test("stairs keep a 4-stud clearance from every doorway approach on both floors", function()
+	local C = WorldLayout.CLEARANCE
+	local doors = 0
+	for _, s in WorldLayout.links do
+		if s.kind == "stairs" then
+			local sa, sb = roomById(s.a), roomById(s.b)
+			local lowerFloor = math.min(sa.floor, sb.floor)
+			local upperFloor = math.max(sa.floor, sb.floor)
+			local zone = WorldLayout.expand(WorldLayout.stairRect(s), C)
+			for _, d in WorldLayout.links do
+				if d.kind == "door" then
+					local da = roomById(d.a)
+					if da.floor == lowerFloor or da.floor == upperFloor then
+						doors += 1
+						local approach = WorldLayout.doorApproach(d)
+						if rectsIntersect(zone, approach) then
+							error(`stairs {s.a}-{s.b} clip doorway {d.a}-{d.b}`)
+						end
+					end
+				end
+			end
+		end
+	end
+	eq(doors > 0, true)
+end)
+
+test("stairs leave at least LANDING studs of floor at the top", function()
+	for _, s in WorldLayout.links do
+		if s.kind == "stairs" then
+			local a, b = roomById(s.a), roomById(s.b)
+			local upper = if a.floor > b.floor then a else b
+			local rect = WorldLayout.stairRect(s)
+			eq(upper.max.z - rect.z1 >= WorldLayout.LANDING, true)
+		end
+	end
+end)
+
 test("garden is outdoor, bright and is the start room", function()
 	local g = roomById(WorldLayout.START_ROOM)
 	eq(g ~= nil, true)
