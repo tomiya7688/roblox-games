@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Reproduces kakurenbo.json (editable 48x48 project) and kakurenbo.png (480x480, nearest-neighbour, transparent).
+# Design: classic floating bedsheet ghost. One lavender sheet silhouette: pointed drooping hood tip,
+# rounded dome, straight-flaring sides, broad gently waving hem. Shaded hood opening with two eyes,
+# one stitched square patch inside the hood cloth, two small mitten hands at the hood edge.
 # Drawing goes through the dot_editor backend (PixelCommandAPI) in one process.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,80 +20,74 @@ from pixel_commands import PixelCommandAPI
 out_dir = Path(sys.argv[1])
 W = H = 48
 
-# ---- palette -------------------------------------------------------------
-K = (34, 28, 52, 255)          # 1px dark outline
-L1 = (100, 80, 150, 255)       # lavender deep shade
-L2 = (138, 116, 192, 255)      # lavender shade
-L3 = (170, 150, 218, 255)      # lavender base
-L4 = (198, 184, 234, 255)      # lavender light
-L5 = (230, 220, 250, 255)      # lavender highlight
-H1 = (56, 46, 90, 255)         # hood deep plum
-H2 = (80, 68, 122, 255)        # hood shade
-H3 = (106, 92, 150, 255)       # hood base
-H4 = (132, 118, 176, 255)      # hood light
-PA = (74, 104, 116, 255)       # teal-grey patch
-PB = (118, 90, 130, 255)       # mauve patch
-ST = (178, 172, 194, 255)      # stitch thread
-OPEN = (24, 18, 38, 255)       # hood interior
-HALO = (88, 124, 50, 255)      # dim eye glow
-EYE = (186, 240, 72, 255)      # yellow-green eye
-CORE = (240, 255, 176, 255)    # eye glint
+# ---- palette (lavender ramp, dark 1px outline) ---------------------------
+K = (34, 28, 52, 255)        # 1px dark outline
+S1 = (92, 74, 146, 255)      # deep shade (lower right)
+S2 = (124, 104, 182, 255)    # shade
+S3 = (156, 138, 212, 255)    # base lavender
+S4 = (186, 172, 230, 255)    # light
+S5 = (218, 208, 246, 255)    # highlight
+ST = (206, 198, 232, 255)    # stitch thread
+OPEN = (26, 20, 42, 255)     # hood shadow / opening
+HALO = (84, 118, 52, 255)    # dim eye glow in the shadow
+EYE = (180, 236, 70, 255)    # yellow-green eye
+CORE = (236, 255, 170, 255)  # eye glint
 
-# ---- silhouette ----------------------------------------------------------
-def hood(x, y):
-    """Hood: rounded dome, slightly peaked toward the back-top, with a skirt that
-    droops to points at the sides and dips in the middle (the hem)."""
-    px, py = x + 0.5, y + 0.5
-    # dome leans a bit to the left for a cloth-hood silhouette
-    dome = ((px - 23.5) / 13.5) ** 2 + ((py - 18.5) / 12.8) ** 2 <= 1.0
-    if py <= 18.5:
-        return dome
-    if abs(px - 24) > 14.0:
-        return False
-    hem = 27.0 - 4.0 * (abs(px - 24) / 14.0) ** 2
-    return py <= hem
+def in_tri(px, py, a, b, c):
+    def s(p1, p2, p3):
+        return (p1[0]-p3[0])*(p2[1]-p3[1]) - (p2[0]-p3[0])*(p1[1]-p3[1])
+    d1, d2, d3 = s((px, py), a, b), s((px, py), b, c), s((px, py), c, a)
+    neg = d1 < 0 or d2 < 0 or d3 < 0
+    pos = d1 > 0 or d2 > 0 or d3 > 0
+    return not (neg and pos)
 
-def body(x, y):
-    px, py = x + 0.5, y + 0.5
-    if py < 24 or py > 34:
-        return False
-    half = 13.5 - (py - 24) * 0.3
-    return abs(px - 24) <= half
+# ---- silhouette (pixel centres are used for tests) -----------------------
+def hem_y(px):
+    # broad hem that waves gently: about three soft undulations
+    return 40.5 + 2.0 * math.sin(0.45 * (px - 24.0) + 0.8)
 
-def tail(x, y):
-    px, py = x + 0.5, y + 0.5
-    if py < 32 or py > 46.5:
-        return False
-    if py <= 38:
-        half = 10.5 - max(0.0, py - 36) * 0.15
-        return abs(px - 24) <= half
-    # three tapering wisps that come to a point: (tip x, tip y)
-    for tx, ty in ((17.5, 45.5), (24.5, 46.5), (31.5, 45.5)):
-        if py > ty:
-            continue
-        w = 3.2 * (ty - py) / (ty - 38.0) + 0.6
-        if abs(px - tx) <= w:
-            return True
+def half_width(py):
+    # sides are straight at the shoulders and flare slightly toward the hem
+    return 11.0 + max(0.0, py - 19.0) * 0.22
+
+def in_poly(px, py, poly):
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        if (y1 > py) != (y2 > py):
+            if px < (x2 - x1) * (py - y1) / (y2 - y1) + x1:
+                inside = not inside
+    return inside
+
+# hood outline: a smooth dome whose top-left runs out into a pointed tip that droops
+HOOD_POLY = [(5.0, 13.5), (8.5, 9.0), (13.0, 6.5), (18.0, 5.8), (24.0, 5.8), (29.0, 6.6),
+             (33.0, 9.5), (35.5, 13.5), (35.2, 18.6), (13.0, 18.6), (8.0, 16.0)]
+
+def sheet(px, py):
+    if py <= 18.6 and in_poly(px, py, HOOD_POLY):
+        return True
+    # body: sheet sides down to the wavy hem
+    if 17.5 < py <= hem_y(px) and abs(px - 24.0) <= half_width(py):
+        return True
     return False
 
 def hands(x, y):
-    # hands wrap the hood's hem: a palm on each side, with a fingertip under it
-    left = (8 <= x <= 10 and 25 <= y <= 27) or (x in (8, 10) and y == 28)
-    right = (37 <= x <= 39 and 25 <= y <= 27) or (x in (37, 39) and y == 28)
+    # small mittens at the hood edge, each attached to the side of the sheet
+    left = 8 <= x <= 11 and 24 <= y <= 27 and (x, y) not in {(8, 24), (8, 27), (11, 24), (11, 27)}
+    right = 36 <= x <= 39 and 24 <= y <= 27 and (x, y) not in {(36, 24), (36, 27), (39, 24), (39, 27)}
     return left or right
-
-HANDS = {(x, y) for x in range(W) for y in range(H) if hands(x, y)}
-HOOD = {(x, y) for x in range(W) for y in range(H) if hood(x, y)}
-BODY = {(x, y) for x in range(W) for y in range(H) if body(x, y) or tail(x, y)}
-MASK = HOOD | BODY | HANDS
 
 def nb(p):
     x, y = p
     return ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
 
+MASK = {(x, y) for x in range(W) for y in range(H)
+        if sheet(x + 0.5, y + 0.5) or hands(x, y)}
 BOUNDARY = {p for p in MASK if any(n not in MASK for n in nb(p))}
 
-# inner distance from the silhouette edge, for rounded shading
+# inner distance from the silhouette edge (for rim shading)
 DIST = {p: 1 for p in BOUNDARY}
 q = deque(BOUNDARY)
 while q:
@@ -100,97 +97,73 @@ while q:
             DIST[n] = DIST[p] + 1
             q.append(n)
 
-api = PixelCommandAPI.new(W, H, layered=False)
+# ---- face opening, eyes, patch ------------------------------------------
+OPENING = {(x, y) for x in range(18, 31) for y in range(13, 24)
+           if ((x + 0.5 - 24.0) / 6.0) ** 2 + ((y + 0.5 - 18.5) / 4.6) ** 2 <= 1.0} & MASK
+EYES = [{(x, y) for x in (20, 21) for y in (17, 18, 19)},
+        {(x, y) for x in (26, 27) for y in (17, 18, 19)}]
+PATCH = {(x, y) for x in range(27, 31) for y in range(10, 14)}
+PATCH_RIM = {p for p in PATCH if any(n not in PATCH for n in nb(p))}
 
-# 1) outline the whole silhouette
-for p in BOUNDARY:
-    api.paint(p[0], p[1], K)
-
-# 2) lavender body: radial (rounded) shading from a light near the upper-left
-LX, LY, LR = 20.0, 28.0, 17.0   # light centre and falloff radius
-for p in (BODY | HANDS) - HOOD - BOUNDARY:
+# ---- colour per pixel ----------------------------------------------------
+color = {}
+LX, LY = 18.0, 10.0   # light source, upper left
+for p in MASK:
+    if p in BOUNDARY:
+        color[p] = K
+        continue
     x, y = p
-    r = math.hypot(x + 0.5 - LX, (y + 0.5 - LY) * 1.1) / LR   # 0 near light, ~1 far
-    d = DIST.get(p, 9)
-    lower_right = (x - 24) + (y - 30) > 4
-    if r < 0.45 and d >= 3:
-        col = L5
-    elif r < 0.7 and d >= 2:
-        col = L4
-    elif r < 0.95:
-        col = L3
-    elif lower_right or d <= 2:
-        col = L1
+    d = math.hypot(x + 0.5 - LX, y + 0.5 - LY)
+    if d < 9.0:
+        c = S5
+    elif d < 14.0:
+        c = S4
+    elif d < 20.0:
+        c = S3
     else:
-        col = L2
-    if p in HANDS and p not in BODY:
-        col = L4 if r < 0.8 else L3
-    api.paint(x, y, col)
+        c = S2
+    # lower-right shade, and the hem band
+    if (x - 24) * 0.5 + (y - 30) > 9:
+        c = S1
+    if DIST.get(p, 9) <= 2 and y >= 36:
+        c = S2 if c in (S3, S4, S5) else c
+    color[p] = c
 
-# 3) hood: plum cloth, radial shading from its own light
-HX, HY, HR = 19.0, 12.0, 15.0
-for p in HOOD - BOUNDARY:
-    x, y = p
-    r = math.hypot(x + 0.5 - HX, (y + 0.5 - HY) * 1.1) / HR
-    d = DIST.get(p, 9)
-    if r < 0.4 and d >= 3:
-        col = H4
-    elif r < 0.75:
-        col = H3
-    elif r < 1.0 or d <= 2:
-        col = H2
-    else:
-        col = H1
-    api.paint(x, y, col)
+# hands are a little lighter than the sheet
+for p in MASK:
+    if hands(*p) and p not in BOUNDARY:
+        color[p] = S4
 
-# 4) patched cloth: small squares with a stitched rim (alternating thread pixels)
-def rect(x0, y0, x1, y1):
-    return {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
+# patch: lavender square with a stitched rim
+for p in PATCH:
+    if p in BOUNDARY:
+        continue
+    color[p] = ST if (p in PATCH_RIM and (p[0] + p[1]) % 2 == 0) else S2
 
-PATCHES = [(rect(11, 10, 16, 14), PA), (rect(30, 9, 35, 12), PB), (rect(33, 17, 35, 19), PA)]
-for cells, col in PATCHES:
-    rim = {p for p in cells if any(n not in cells for n in nb(p))}
-    for (x, y) in cells:
-        if (x, y) not in HOOD or (x, y) in BOUNDARY:
-            continue
-        if (x, y) in rim:
-            api.paint(x, y, ST if (x + y) % 2 == 0 else col)
-        else:
-            api.paint(x, y, col)
-
-# hem seam: a dark line where the hood's hem meets the lavender body
-for p in HOOD - BOUNDARY:
-    below = (p[0], p[1] + 1)
-    if below in BODY and below not in HOOD:
-        api.paint(p[0], p[1], K)
-
-# hood fold: a soft crease running from the crown down toward the opening
-CREASE = [(29, 8), (30, 9), (31, 10), (31, 11), (32, 12), (32, 13), (33, 14), (33, 15)]
-for (x, y) in CREASE:
-    if (x, y) in HOOD and (x, y) not in BOUNDARY:
-        api.paint(x, y, H1)
-
-# 5) hood opening with two glowing eyes peeking out
-OPENING = {(x, y) for x in range(18, 31) for y in range(15, 25)
-           if ((x + 0.5 - 24.0) / 6.0) ** 2 + ((y + 0.5 - 19.5) / 4.4) ** 2 <= 1.0}
-for (x, y) in OPENING & HOOD:
-    api.paint(x, y, OPEN)
-
-EYES = [rect(20, 17, 21, 20), rect(26, 17, 27, 20)]
+# hood opening: shadow, then the eyes and their glow
+for p in OPENING:
+    color[p] = OPEN
 for eye in EYES:
-    for (x, y) in eye:
-        for n in nb((x, y)):
+    for p in eye:
+        for n in nb(p):
             if n in OPENING and n not in eye:
-                api.paint(n[0], n[1], HALO)
+                color[n] = HALO
 for eye in EYES:
-    for (x, y) in eye:
-        api.paint(x, y, EYE)
+    for p in eye:
+        color[p] = EYE
     top = min(eye, key=lambda p: (p[1], p[0]))
-    api.paint(top[0], top[1], CORE)
+    color[top] = CORE
 
-# 6) hands: lavender fingers holding the hood's lower edge, drawn on top
-for (x, y) in HANDS - BOUNDARY:
-    api.paint(x, y, L4 if (x, y) not in BODY else L3)
+# ---- write the project ---------------------------------------------------
+# ASCII preview (for quick iteration; not part of the output)
+glyph = {K: "#", S1: "5", S2: "4", S3: "3", S4: "2", S5: "1", ST: "s",
+         OPEN: "o", HALO: "h", EYE: "E", CORE: "c"}
+for y in range(H):
+    print("".join(glyph.get(color[(x, y)], "?") if (x, y) in color else "." for x in range(W)))
+
+api = PixelCommandAPI.new(W, H, layered=False)
+for (x, y), col in sorted(color.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+    api.paint(x, y, col)
 
 out_json = out_dir / "kakurenbo.json"
 out_png = out_dir / "kakurenbo.png"
