@@ -80,8 +80,9 @@ notice.Parent = gui
 local touchButton = Instance.new("TextButton")
 touchButton.Name = "SuckButton"
 touchButton.AnchorPoint = Vector2.new(1, 1)
-touchButton.Position = UDim2.fromScale(0.95, 0.9)
-touchButton.Size = UDim2.fromOffset(120, 120)
+-- 右下の標準のジャンプボタンと重ならないよう、右下から上・左へずらす
+touchButton.Position = UDim2.new(1, -200, 1, -230)
+touchButton.Size = UDim2.fromOffset(110, 110)
 touchButton.BackgroundColor3 = Color3.fromRGB(60, 70, 90)
 touchButton.BackgroundTransparency = 0.3
 touchButton.AutoButtonColor = false
@@ -106,6 +107,8 @@ local sucking = false
 local sendTimer = 0
 local lastGaugeAt = -math.huge
 local noticeToken = 0
+local uiOpen = false
+local touchInput: InputObject? = nil -- 画面ボタンを押し始めた入力（離すときに同じものか確かめる）
 
 local function aimDir(): Vector3
 	local cam = workspace.CurrentCamera
@@ -130,12 +133,33 @@ end
 
 local function setHold(source: string, on: boolean)
 	if on then
+		if uiOpen then
+			return -- 図鑑などの画面を開いている間は吸わない
+		end
 		holds[source] = true
 	else
 		holds[source] = nil
 	end
 	updateHold()
 end
+
+-- 全ての押下を取り消す（画面を開いた・フォーカスを失った・キャラクターが変わった）。
+local function releaseAll()
+	table.clear(holds)
+	touchInput = nil
+	updateHold()
+end
+
+-- Dex の画面が開いている間は UiOpen 属性が true になる。開いたら吸引を止め、ボタンも隠す。
+local function onUiOpenChanged()
+	uiOpen = player:GetAttribute("UiOpen") == true
+	touchButton.Visible = not uiOpen and UserInputService.TouchEnabled
+	if uiOpen then
+		releaseAll()
+	end
+end
+player:GetAttributeChangedSignal("UiOpen"):Connect(onUiOpenChanged)
+onUiOpenChanged()
 
 -- PC: 左クリック長押し
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
@@ -150,6 +174,11 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 end)
 
 UserInputService.InputEnded:Connect(function(input)
+	-- 画面ボタンは、押し始めたのと同じ入力が離れたときだけ止める
+	if input == touchInput then
+		setHold("touch", false)
+		touchInput = nil
+	end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		setHold("mouse", false)
 	elseif input.KeyCode == Enum.KeyCode.ButtonR2 then
@@ -157,29 +186,23 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
--- スマホ: 画面右下のボタンを押している間
+-- スマホ: 画面右下のボタンを押している間。押し始めの入力を覚えておく。
 touchButton.InputBegan:Connect(function(input)
+	if touchInput ~= nil then
+		return -- 別の指で押しても二重には数えない
+	end
 	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		touchInput = input
 		setHold("touch", true)
 	end
 end)
 
-touchButton.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-		setHold("touch", false)
-	end
-end)
-
 -- 別のウィンドウに移ると指を離した通知が来ないことがあるので、フォーカスを失ったら止める。
-UserInputService.WindowFocusReleased:Connect(function()
-	table.clear(holds)
-	updateHold()
-end)
+UserInputService.WindowFocusReleased:Connect(releaseAll)
 
 -- 死亡・リスポーンでは吸引を止める（サーバー側も死亡で止める）。
 local function onCharacterChanged()
-	table.clear(holds)
-	updateHold()
+	releaseAll()
 end
 player.CharacterAdded:Connect(onCharacterChanged)
 player.CharacterRemoving:Connect(onCharacterChanged)

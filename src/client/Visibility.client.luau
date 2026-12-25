@@ -38,6 +38,7 @@ spot.Parent = lightPart
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.RespectCanCollide = true -- 壁など CanCollide の無いものは光を遮らない
 
 -- Flashlight は {x,y,z} の表で計算する。Roblox の Vector3 との相互変換。
 local function toTable(v: Vector3)
