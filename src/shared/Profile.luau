@@ -92,23 +92,39 @@ function Profile.release(p: ProfileData, uid: string): (ProfileData, string?)
 	return q, id
 end
 
--- 仲間を uids に置き換える。6件以上・重複・未所持があれば (元のp, false)。
+-- 仲間を uids に置き換える。次のいずれかなら (元のp, false)。
+-- 入力が表でない / キーが 1..件数 の整数でない（文字列キーや穴あき）/ 要素が文字列でない
+-- / 6件以上 / 重複 / 未所持。
 function Profile.setFollowers(p: ProfileData, uids: { string }): (ProfileData, boolean)
-	if #uids > Config.MAX_FOLLOWERS then
+	if type(uids) ~= "table" then
 		return p, false
 	end
+	-- キーを全部数える。整数キー 1..MAX_FOLLOWERS 以外が1つでもあれば不正。
+	local count = 0
+	for k, v in uids do
+		if type(k) ~= "number" or k % 1 ~= 0 or k < 1 or k > Config.MAX_FOLLOWERS then
+			return p, false
+		end
+		if type(v) ~= "string" then
+			return p, false
+		end
+		count += 1
+	end
+	if count > Config.MAX_FOLLOWERS then
+		return p, false
+	end
+	-- 件数ぶん 1..count が揃っているか（穴あき不可）。
 	local seen = {}
-	for _, uid in uids do
-		if seen[uid] or p.owned[uid] == nil then
+	local followers = {}
+	for i = 1, count do
+		local uid = uids[i]
+		if uid == nil or seen[uid] or p.owned[uid] == nil then
 			return p, false
 		end
 		seen[uid] = true
-	end
-	local q = copy(p)
-	local followers = {}
-	for i, uid in uids do
 		followers[i] = uid
 	end
+	local q = copy(p)
 	q.followers = followers
 	return q, true
 end
