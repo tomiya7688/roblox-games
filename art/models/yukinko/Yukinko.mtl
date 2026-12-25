@@ -10,21 +10,84 @@ Kd 0.8000 0.8706 0.9608
 Ka 0 0 0
 Ks 0 0 0
 illum 1
-d 0.96
+d 0.99
 
 newmtl Veil2
 Kd 0.8000 0.8706 0.9608
 Ka 0 0 0
 Ks 0 0 0
 illum 1
-d 0.91
+d 0.98
 
 newmtl Veil3
 Kd 0.8000 0.8706 0.9608
 Ka 0 0 0
 Ks 0 0 0
 illum 1
-d 0.85
+d 0.96
+
+newmtl Veil4
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.95
+
+newmtl Veil5
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.94
+
+newmtl Veil6
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.93
+
+newmtl Veil7
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.92
+
+newmtl Veil8
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.90
+
+newmtl Veil9
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.89
+
+newmtl Veil10
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.88
+
+newmtl Veil11
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.87
+
+newmtl Veil12
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.86
 
 newmtl Scarf
 Kd 0.4784 0.6667 0.8706
