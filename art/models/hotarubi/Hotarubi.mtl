@@ -16,27 +16,6 @@ Ka 0 0 0
 Ks 0 0 0
 illum 1
 
-newmtl Veil1
-Kd 1.0000 0.9333 0.8000
-Ka 0 0 0
-Ks 0 0 0
-illum 1
-d 0.978
-
-newmtl Veil2
-Kd 1.0000 0.9333 0.8000
-Ka 0 0 0
-Ks 0 0 0
-illum 1
-d 0.956
-
-newmtl Veil3
-Kd 1.0000 0.9333 0.8000
-Ka 0 0 0
-Ks 0 0 0
-illum 1
-d 0.9339999999999999
-
 newmtl Flame1
 Kd 1.0000 0.7216 0.2745
 Ka 0 0 0

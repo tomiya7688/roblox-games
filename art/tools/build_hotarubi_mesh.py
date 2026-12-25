@@ -5,8 +5,8 @@ usage: build_hotarubi_mesh.py [out_dir]
 Layout is in art pixels of dots/hotarubi/hotarubi.png (48x48 grid): u = image right,
 v = image down. Model space: studs, Y up, front faces -Z (so image right = -X).
 Same approach as build_ghost_mesh.py / build_nebosuke_mesh.py (helpers reused).
-The sheet is one smooth cloth surface in ONE colour (cloth_lib drape folds); it is split into
-Body + Veil1..3 only so the hem can fade out (shared vertices and normals, no seam).
+The sheet is one opaque, air-filled cloth surface in ONE colour: a plump dome whose sides only
+widen (no waist), a hem that billows out and lifts at the back, shallow folds near the hem only.
 """
 import os
 import sys
@@ -15,23 +15,18 @@ sys.dont_write_bytecode = True
 import numpy as np
 
 from build_ghost_mesh import Mesh, smoothstep
-from build_nebosuke_mesh import loft, spline
-from cloth_lib import drape_folds, veil_part, veil_rows
+from build_nebosuke_mesh import loft
+from cloth_lib import drape_folds
 
 S, LIFT = 0.13, 0.8
 CU, BOTTOM = 24.0, 41.5
-TOP, DOME_CY, R = 6.0, 18.0, 12.0
+TOP, DOME_CY, R = 6.0, 18.0, 11.7
 DOME_P = 2.15
-HEM, WAVE, LOBES = 40.0, 1.4, 5
+HEM, WAVE, LOBES = 39.6, 1.25, 5
 DOME_S = 0.36
 HAND_V, HAND_OUT = 27.2, 2.2
-DRIFT = 2.0                    # how far the hem trails backwards (art px)
+DRIFT = 1.8                    # how far the hem trails backwards (art px)
 N_TH = 48
-
-# soft silhouette below the dome: (v, radius) puffy head, gentle tuck, billowing skirt
-# (first two points are symmetric about DOME_CY so the sides meet the dome without a crease)
-PROFILE_V = [14.0, 18.0, 22.0, 26.0, 29.5, 33.0, 36.0, 38.5, 41.5, 44.0]
-PROFILE_R = [11.6, 12.0, 11.45, 10.25, 10.2, 11.3, 12.6, 13.25, 13.3, 13.3]
 
 # (centre u, centre v, height, half-width, tip lean, depth z in art px; negative = front)
 WISPS = [(7.5, 19.0, 8.5, 2.7, -1.0, -2.0),
@@ -43,9 +38,7 @@ COLOURS = {
     "Lids":  ((74, 52, 58), "SmoothPlastic"),
     "Mouth": ((168, 108, 112), "SmoothPlastic"),
 }
-SHEET = ("Body",) + tuple(f"Veil{i}" for i in range(1, 4))
-COLOURS.update({k: COLOURS["Body"] for k in SHEET[1:]})
-TRANSPARENCY = {k: round(0.022 * i, 3) for i, k in enumerate(SHEET) if i}   # hem melts into the air
+TRANSPARENCY = {}              # fully opaque: see-through steps read as horizontal stripes
 for i in range(1, len(WISPS) + 1):
     COLOURS[f"Flame{i}"] = ((255, 184, 70), "Neon")
     COLOURS[f"FlameCore{i}"] = ((255, 240, 172), "Neon")
@@ -53,8 +46,14 @@ FLAME_TRANSPARENCY = 0.25
 
 
 def hem(th):
-    """Lower edge: uneven soft scallops, a little longer at the back."""
-    return HEM + WAVE * np.cos(LOBES * th) + 0.4 * np.cos(2 * th + 0.6) - 0.7 * np.cos(th)
+    """Lower edge: soft scallops, lifted at the back as if the air carries it."""
+    return HEM + WAVE * np.cos(LOBES * th) + 0.4 * np.cos(2 * th + 0.6) + 1.0 * np.cos(th)
+
+
+def side_radius(v):
+    """Below the dome the sides only ever widen, faster towards the hem (no waist)."""
+    k = np.clip((v - DOME_CY) / 22.0, 0, 1.15)
+    return R + 3.2 * k ** 1.3 + 0.5 * k ** 4
 
 
 def profile(th, s):
@@ -63,13 +62,13 @@ def profile(th, s):
     k = np.clip((s - DOME_S) / (1 - DOME_S), 0, 1)
     dome_v = DOME_CY - (DOME_CY - TOP) * np.clip(np.cos(phi), 0, 1) ** (2 / DOME_P)
     v = np.where(s < DOME_S, dome_v, DOME_CY + (hem(th) - DOME_CY) * k)
-    r = np.where(s < DOME_S, R * np.sin(phi) ** (2 / DOME_P), spline(v, PROFILE_V, PROFILE_R))
-    r = r + drape_folds(th, v, 11.0, 35.5, lobes=LOBES, hem_depth=1.0, pleats=8,
-                        pleat_depth=1.7, face_calm=0.85)
-    # soft slanting creases on the sides and back, so the outline wavers like gathered gauze
-    calm = 1 - 0.9 * np.clip(np.cos(th), 0, 1)
-    r = r + 0.5 * calm * smoothstep((v - 9) / 10) * np.cos(6 * th + 0.32 * v)
-    r = r - 1.3 * np.clip((s - 0.86) / 0.14, 0, 1) ** 2            # rounded, tucked-in edge
+    r = np.where(s < DOME_S, R * np.sin(phi) ** (2 / DOME_P), side_radius(v))
+    r = r + drape_folds(th, v, 26.0, 39.0, lobes=LOBES, hem_depth=0.75, pleats=7,
+                        pleat_depth=1.0, face_calm=0.85)
+    # soft upright puffs, like a sheet full of air (vertical only, never bands)
+    calm = 1 - 0.95 * np.clip(np.cos(th), 0, 1) ** 0.5
+    r = r + 0.5 * calm * smoothstep((v - 9) / 10) * np.cos(5 * th + 0.7 * np.sin(2 * th))
+    r = r - 0.7 * np.clip((s - 0.9) / 0.1, 0, 1) ** 2             # plump rounded edge
     return r, v
 
 
@@ -78,7 +77,7 @@ def surface(th, s):
     r, v = profile(th, s)
     for side in (-1, 1):                                   # little mitten hands, drooping softly
         da = np.angle(np.exp(1j * (th - side * 1.45)))
-        droop = v - HAND_V - 0.5 * np.clip(r - 10.3, 0, None)
+        droop = v - HAND_V - 0.5 * np.clip(r - 12.0, 0, None)
         d2 = (da * R / 2.9) ** 2 + (droop / 2.2) ** 2
         r = r + HAND_OUT * np.exp(-d2)
     drift = DRIFT * smoothstep((v - 24) / 18) ** 1.5       # it floats: the hem trails behind
@@ -100,20 +99,16 @@ def build_body(meshes):
     n_col = N_TH
     ts = np.r_[np.linspace(0, DOME_S, 10), np.linspace(DOME_S, 0.82, 12)[1:],
                np.linspace(0.82, 1, 6)[1:]]
-    sheet = [meshes.setdefault(k, Mesh()) for k in SHEET]
-    m, veil = sheet[0], sheet[-1]
-    TH, T = np.meshgrid(ths, ts, indexing="ij")
-    TS = np.clip(veil_rows(TH, T, lobes=LOBES), 0, 1)
+    m = meshes.setdefault("Body", Mesh())
+    TH, TS = np.meshgrid(ths, ts, indexing="ij")
     P, N = surface(TH, TS), surface_normal(TH, TS)
     ids = [[m.vert(P[i, j], N[i, j]) for j in range(len(ts))] for i in range(len(ths))]
     for i in range(n_col):
         for j in range(len(ts) - 1):
             a, b, c, d = ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]
-            dest = sheet[veil_part((ts[j] + ts[j + 1]) / 2, edges=(0.84, 0.9, 0.95))]
-            for tri in ((a, b, c), (a, c, d)):
-                if j == 0 and tri == (a, b, c):            # zero-area triangle at the crown
-                    continue
-                dest.tri(*(tri if dest is m else [dest.vert(m.v[q], m.n[q]) for q in tri]))
+            if j:                                          # zero-area triangle at the crown
+                m.tri(a, b, c)
+            m.tri(a, c, d)
 
     # underside: the hem turns inwards into a shallow hollow (same colour)
     rim = surface(ths[:-1], np.ones(n_col))
@@ -123,12 +118,12 @@ def build_body(meshes):
         ring = centre + (rim - centre) * (1 - k * 0.999)
         ring[:, 1] = rim[:, 1] * (1 - smoothstep(k)) + (centre[1] + 0.7) * smoothstep(k)
         rings.append(ring)
-    loft(veil, np.array(rings), lambda k, p: np.array([0, -1.0, 0]))
+    loft(m, np.array(rings), lambda k, p: np.array([0, -1.0, 0]))
 
 
 def front_point(u, v, lift):
     """Point on the front of the sheet above art pixel (u, v), lifted along the normal."""
-    th = np.arcsin(np.clip((u - CU) / spline(max(v, DOME_CY), PROFILE_V, PROFILE_R), -0.985, 0.985))
+    th = np.arcsin(np.clip((u - CU) / side_radius(v), -0.985, 0.985))
     s = DOME_S + (1 - DOME_S) * (v - DOME_CY) / (hem(th) - DOME_CY)
     n = surface_normal(th, s)
     return surface(th, s) + n * lift, n

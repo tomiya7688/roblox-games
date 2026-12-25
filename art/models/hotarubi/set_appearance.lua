@@ -6,9 +6,6 @@ local look = {
 	Body = {Color3.fromRGB(255, 238, 204), Enum.Material.Fabric},
 	Lids = {Color3.fromRGB(74, 52, 58), Enum.Material.SmoothPlastic},
 	Mouth = {Color3.fromRGB(168, 108, 112), Enum.Material.SmoothPlastic},
-	Veil1 = {Color3.fromRGB(255, 238, 204), Enum.Material.Fabric},
-	Veil2 = {Color3.fromRGB(255, 238, 204), Enum.Material.Fabric},
-	Veil3 = {Color3.fromRGB(255, 238, 204), Enum.Material.Fabric},
 	Flame1 = {Color3.fromRGB(255, 184, 70), Enum.Material.Neon},
 	FlameCore1 = {Color3.fromRGB(255, 240, 172), Enum.Material.Neon},
 	Flame2 = {Color3.fromRGB(255, 184, 70), Enum.Material.Neon},
@@ -16,7 +13,7 @@ local look = {
 	Flame3 = {Color3.fromRGB(255, 184, 70), Enum.Material.Neon},
 	FlameCore3 = {Color3.fromRGB(255, 240, 172), Enum.Material.Neon},
 }
-local see = { Veil1 = 0.022, Veil2 = 0.044, Veil3 = 0.066 }
+local see = {  }
 local root = model:FindFirstChild("Body", true)
 assert(root, "Body mesh not found: check the mesh names after import")
 for _, part in model:GetDescendants() do
