@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reproduces nushi.json (editable 48x48 project) and nushi.png (480x480, nearest-neighbour, transparent).
 # 「ぬし」 (legendary): an old, gentle, majestic guardian ghost of the night mansion.
-# Marks of legend: a small crooked gold crown, a long wispy gold mustache, a faint gold aura.
+# Marks of legend: a small crooked gold crown, a short bushy gold handlebar mustache under the nose (not across the body), a faint gold aura.
 # Still a ghost: one soft fluffy tube-sheet silhouette, domed top, widening naturally to a billowy hem.
 # No pinched waist, no legs, spikes or antennae. Hands are tiny bumps only.
 # Eyes: closed, content arcs (not plain dots, not the reference's tall blocks).
@@ -82,11 +82,13 @@ CROWN_TIPS = ({(16, 4), (17, 4), (16, 5), (17, 5), (17, 3)}
 CROWN = CROWN_BAND | CROWN_TIPS
 GEM_PIX = {(23, 7)}
 
-# ---- mustache: two thin wispy strands from the centre, drooping then curling up at the tips ----
-_LEFT = [(22, 27), (21, 27), (20, 27), (19, 27), (18, 28), (17, 28), (16, 28), (15, 28),
-         (14, 27), (13, 26), (12, 25), (12, 24)]
+# ---- mustache: short bushy gold handlebar under the nose, tips curling up; well inside the body ----
+# rows: 25-26 = short upturned tips, 27 = full bar, 28 = thick centre under the nose (mirrored around x = 23.5)
+_LEFT = [(18, 25),
+         (19, 26), (20, 26),
+         (20, 27), (21, 27), (22, 27), (23, 27),
+         (21, 28), (22, 28), (23, 28)]
 MUSTACHE = set(_LEFT) | {(47 - x, y) for x, y in _LEFT}   # mirror around the centre axis
-MUSTACHE |= {(21, 28), (22, 28), (25, 28), (26, 28)}      # fuller centre under the nose
 
 # ---- face: closed content arcs ----
 EYES = {(17, 23), (18, 22), (19, 22), (20, 22), (21, 23),
@@ -148,11 +150,11 @@ for p in CROWN:
 for p in GEM_PIX:
     color[p] = GEM
 
-# mustache: pale gold, shadowed where it dips
+# mustache: bright gold bar with lit curled tips, slightly shadowed underside
 for p in MUSTACHE:
     if p in MASK and p not in BOUNDARY:
         x, y = p
-        color[p] = GOLD_L if y <= 28 else GOLD
+        color[p] = GOLD_L if y <= 26 else GOLD
 
 for p in EYES:
     color[p] = K
