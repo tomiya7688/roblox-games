@@ -68,11 +68,11 @@ def sheet(px, py):
     return py <= hem_y(px)
 
 # two tiny rounded hand bumps on the sides (not limbs)
-HANDS = ((CX - 12.6, 29.5), (CX + 12.6, 29.5))
+HANDS = ((CX - 12.1, 29.5), (CX + 12.1, 29.5))   # centred on the side edge: 1px rounded nub, not a spike
 
 def hand_bump(px, py):
     for cx, cy in HANDS:
-        if ((px - cx) / 1.7) ** 2 + ((py - cy) / 1.9) ** 2 <= 1.0:
+        if ((px - cx) / 1.3) ** 2 + ((py - cy) / 1.6) ** 2 <= 1.0:
             return True
     return False
 

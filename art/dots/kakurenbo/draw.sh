@@ -87,11 +87,13 @@ while q:
             q.append(n)
 
 # ---- hollow face, eyes, patch -------------------------------------------
-# smaller opening than rev 1 (rx 4.8 / ry 4.0 instead of 6.0 / 4.8)
-HOLLOW = {(x, y) for x in range(18, 31) for y in range(15, 28)
-          if ((x + 0.5 - CX) / 4.4) ** 2 + ((y + 0.5 - 21.0) / 4.0) ** 2 <= 1.0} & MASK
-EYES = [{(x, y) for x in (21, 22) for y in (19, 20, 21)},
-        {(x, y) for x in (25, 26) for y in (19, 20, 21)}]
+# round shaded face (rx 5.8 / ry 4.8): room for both eyes, not a horizontal visor slit
+HOLLOW = {(x, y) for x in range(16, 33) for y in range(13, 30)
+          if ((x + 0.5 - CX) / 5.8) ** 2 + ((y + 0.5 - 21.0) / 4.8) ** 2 <= 1.0} & MASK
+# two separate eyes: 2x3 each, with a 4px dark gap between them (cols 22..25 stay dark)
+EYES = [{(x, y) for x in (20, 21) for y in (19, 20, 21)},
+        {(x, y) for x in (26, 27) for y in (19, 20, 21)}]
+GAP_COLS = (22, 23, 24, 25)
 PATCH = {(x, y) for x in range(14, 18) for y in range(30, 34)}
 PATCH_RIM = {p for p in PATCH if any(n not in PATCH for n in nb(p))}
 
@@ -158,7 +160,7 @@ for p in HOLLOW:
 for eye in EYES:
     for p in eye:
         for n in nb(p):
-            if n in HOLLOW and n not in eye:
+            if n in HOLLOW and n not in eye and n[0] not in GAP_COLS:
                 color[n] = HALO
 for eye in EYES:
     for p in eye:
