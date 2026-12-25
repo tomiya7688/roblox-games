@@ -239,3 +239,25 @@ test("same serverId instances do not share a lock (Studio)", function()
 	a:unlock(1)
 	eq(b:save(1, other), true)
 end)
+
+test("save tells a lost lock from a store error", function()
+	local db = fakeStore()
+	local a = Persistence.new(db, "A", clock)
+	local b = Persistence.new(db, "B", clock)
+	local prof = a:load(1)
+
+	local ok, status = a:save(1, prof)
+	eq(ok, true)
+	eq(status, "saved")
+
+	db.failNext = true
+	ok, status = a:save(1, prof)
+	eq(ok, false)
+	eq(status, "error")
+
+	now += 61
+	b:load(1)
+	ok, status = a:save(1, prof)
+	eq(ok, false)
+	eq(status, "lost")
+end)

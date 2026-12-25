@@ -24,6 +24,14 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "VacuumUI"
 gui.ResetOnSpawn = false
 
+-- 照準とゲージは、上の標準バーの分ずれないよう画面全体を使う別の ScreenGui に置く
+-- （カメラの中心と一致させる。ボタンと通知は標準の余白のまま）。
+local aimGui = Instance.new("ScreenGui")
+aimGui.Name = "VacuumAimUI"
+aimGui.ResetOnSpawn = false
+aimGui.IgnoreGuiInset = true
+aimGui.ScreenInsets = Enum.ScreenInsets.None
+
 -- 画面中央の照準（小さな輪）
 local reticle = Instance.new("Frame")
 reticle.Name = "Reticle"
@@ -31,7 +39,7 @@ reticle.AnchorPoint = Vector2.new(0.5, 0.5)
 reticle.Position = UDim2.fromScale(0.5, 0.5)
 reticle.Size = UDim2.fromOffset(14, 14)
 reticle.BackgroundTransparency = 1
-reticle.Parent = gui
+reticle.Parent = aimGui
 
 local reticleCorner = Instance.new("UICorner")
 reticleCorner.CornerRadius = UDim.new(1, 0)
@@ -52,7 +60,7 @@ gauge.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
 gauge.BackgroundTransparency = 0.3
 gauge.BorderSizePixel = 0
 gauge.Visible = false
-gauge.Parent = gui
+gauge.Parent = aimGui
 
 local fill = Instance.new("Frame")
 fill.Name = "Fill"
@@ -98,6 +106,7 @@ buttonCorner.CornerRadius = UDim.new(1, 0)
 buttonCorner.Parent = touchButton
 
 gui.Parent = playerGui
+aimGui.Parent = playerGui
 
 ---------------------------------------------------------------------------
 -- 吸引の状態。押している入力源（マウス・画面ボタン・R2）のどれかが押されていれば吸引中。

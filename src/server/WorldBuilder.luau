@@ -15,6 +15,8 @@ local CEILING_COLOR = Color3.fromRGB(70, 62, 58)
 local STAIR_COLOR = Color3.fromRGB(110, 86, 60)
 local GRASS_COLOR = Color3.fromRGB(70, 115, 62)
 local LIGHT_COLOR = Color3.fromRGB(255, 226, 170)
+local FENCE_COLOR = Color3.fromRGB(62, 48, 40)
+local FENCE_HEIGHT = 10 -- ジャンプ（約7.2スタッド）で越えられない高さ
 
 local WALL_THICK = 1
 local SLAB_THICK = 1
@@ -169,6 +171,22 @@ local function buildExteriorWalls(folder: Instance, r: WorldLayout.Room)
 	end
 end
 
+-- 屋外の部屋の外周の柵（建物の壁が無い区間）。
+local function buildFence(folder: Instance, r: WorldLayout.Room)
+	local y0, y1 = r.min.y, r.min.y + FENCE_HEIGHT
+	for i, s in WorldLayout.openSides(r) do
+		local lo, hi
+		if s.axis == "x" then
+			lo = { x = s.at - WALL_THICK / 2, y = y0, z = s.from }
+			hi = { x = s.at + WALL_THICK / 2, y = y1, z = s.to }
+		else
+			lo = { x = s.from, y = y0, z = s.at - WALL_THICK / 2 }
+			hi = { x = s.to, y = y1, z = s.at + WALL_THICK / 2 }
+		end
+		part(folder, `Fence_{r.id}_{i}`, lo, hi, FENCE_COLOR)
+	end
+end
+
 -- 階段の斜路1本。下の階の床の高さから上の階の床の高さまで、登り切りを上の床に合わせる。
 local function buildStairs(folder: Instance, l: WorldLayout.Link)
 	local a = WorldLayout.getRoom(l.a)
@@ -211,6 +229,14 @@ local function buildLight(folder: Instance, r: WorldLayout.Room)
 	light.Parent = p
 end
 
+-- 世界1の夜の明るさ。屋内の暗室はライトが要るが、壁や戸口は見分けられる程度にする。
+function WorldBuilder.applyLighting(lighting: Lighting)
+	lighting.ClockTime = 0
+	lighting.Brightness = 1
+	lighting.Ambient = Color3.fromRGB(28, 28, 40)
+	lighting.OutdoorAmbient = Color3.fromRGB(70, 76, 108)
+end
+
 -- 世界1を parent の下に Folder "World" として作る。
 function WorldBuilder.build(parent: Instance)
 	local folder = Instance.new("Folder")
@@ -228,7 +254,9 @@ function WorldBuilder.build(parent: Instance)
 			part(folder, `Roof_{r.id}`, { x = r.min.x, y = r.max.y, z = r.min.z }, { x = r.max.x, y = r.max.y + SLAB_THICK, z = r.max.z }, CEILING_COLOR)
 		end
 
-		if not r.outdoor then
+		if r.outdoor then
+			buildFence(folder, r)
+		else
 			buildExteriorWalls(folder, r)
 		end
 

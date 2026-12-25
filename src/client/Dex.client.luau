@@ -4,6 +4,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 
 local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
@@ -104,7 +105,8 @@ local gui = make("ScreenGui", {
 
 local openButton = button({
 	Name = "DexOpen",
-	Text = "図鑑",
+	-- 一人称ではマウスが中央に固定されるので、PC ではキーを表示する。
+	Text = if UserInputService.KeyboardEnabled then "図鑑 (B)" else "図鑑",
 	Size = UDim2.fromOffset(120, 48),
 	Position = UDim2.fromOffset(12, 12),
 }, gui)
@@ -476,6 +478,8 @@ local function setOpen(open: boolean)
 	panel.Visible = open
 	-- パネルは入力を受け止める（後ろの掃除機の操作が届かないように）。
 	panel.Active = open
+	-- 一人称の固定マウスは、表示中の Modal なボタンがある間だけ自由になる。
+	closeButton.Modal = open
 	-- 掃除機のスクリプトはこの属性を見て、開いている間は吸引しない。
 	Players.LocalPlayer:SetAttribute("UiOpen", open)
 	if open then

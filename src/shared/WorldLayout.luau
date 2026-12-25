@@ -166,6 +166,40 @@ function WorldLayout.sharedWall(a: Room, b: Room): Wall?
 	return nil
 end
 
+-- 部屋の外周のうち、同じ階の隣の部屋と壁を共有していない区間の一覧（柵を立てる所）。
+function WorldLayout.openSides(r: Room): { Wall }
+	local sides = {
+		{ axis = "x", at = r.min.x, from = r.min.z, to = r.max.z },
+		{ axis = "x", at = r.max.x, from = r.min.z, to = r.max.z },
+		{ axis = "z", at = r.min.z, from = r.min.x, to = r.max.x },
+		{ axis = "z", at = r.max.z, from = r.min.x, to = r.max.x },
+	}
+	local open: { Wall } = {}
+	for _, side in sides do
+		local shared: { Wall } = {}
+		for _, o in WorldLayout.rooms do
+			local w = if o ~= r then WorldLayout.sharedWall(r, o) else nil
+			if w and w.axis == side.axis and w.at == side.at then
+				table.insert(shared, w)
+			end
+		end
+		table.sort(shared, function(a, b)
+			return a.from < b.from
+		end)
+		local from = side.from
+		for _, w in shared do
+			if w.from > from then
+				table.insert(open, { axis = side.axis, at = side.at, from = from, to = w.from })
+			end
+			from = math.max(from, w.to)
+		end
+		if side.to > from then
+			table.insert(open, { axis = side.axis, at = side.at, from = from, to = side.to })
+		end
+	end
+	return open
+end
+
 -- 矩形を d スタッドずつ広げる。
 function WorldLayout.expand(r: Rect, d: number): Rect
 	return { x0 = r.x0 - d, z0 = r.z0 - d, x1 = r.x1 + d, z1 = r.z1 + d }

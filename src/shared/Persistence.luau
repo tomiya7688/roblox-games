@@ -121,8 +121,10 @@ function Persistence.load(self: Persistence, userId: number): ProfileData?
 	return data
 end
 
+export type SaveStatus = "saved" | "lost" | "error"
+
 -- "lost" はロックが自分のものでない（やり直しても成功しない）。"error" はやり直せる。
-local function trySave(self: Persistence, userId: number, p: ProfileData): "saved" | "lost" | "error"
+local function trySave(self: Persistence, userId: number, p: ProfileData): SaveStatus
 	local owned = false
 	local ok = update(self, profileKey(userId), function(record)
 		owned = ownsLock(self, record, p.session)
@@ -138,8 +140,10 @@ local function trySave(self: Persistence, userId: number, p: ProfileData): "save
 end
 
 -- 自分のロックがあるときだけ保存し、ロックを延長する。
-function Persistence.save(self: Persistence, userId: number, p: ProfileData): boolean
-	return trySave(self, userId, p) == "saved"
+-- 2つ目の戻り値で「ロックを失った」("lost") と「保存先の失敗」("error") を区別できる。
+function Persistence.save(self: Persistence, userId: number, p: ProfileData): (boolean, SaveStatus)
+	local status = trySave(self, userId, p)
+	return status == "saved", status
 end
 
 function Persistence.unlock(self: Persistence, userId: number)

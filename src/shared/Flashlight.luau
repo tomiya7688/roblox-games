@@ -67,11 +67,11 @@ local function step(current: V3, aim: V3, dt: number): V3
 	return unit(perp) or c
 end
 
--- ライトの発射位置。カメラ基準の左下オフセット（Config.LIGHT_OFFSET）を適用する。
+-- ライトの発射位置。base（キャラクターの頭）に、カメラの向きを基準にした左下オフセット（Config.LIGHT_OFFSET）を適用する。
 -- LIGHT_OFFSET.z は前方成分だが、引数に前方ベクトルがないため使わない。
-local function origin(camPos: V3, camRight: V3, camUp: V3): V3
+local function origin(base: V3, camRight: V3, camUp: V3): V3
 	local off = Config.LIGHT_OFFSET
-	return add(add(camPos, scale(camRight, off.x)), scale(camUp, off.y))
+	return add(add(base, scale(camRight, off.x)), scale(camUp, off.y))
 end
 
 return {

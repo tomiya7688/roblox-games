@@ -99,16 +99,28 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 
-	-- 左手のライト: 位置はカメラ基準の左下、向きは狙いに少し遅れて追う
-	local cf = cam.CFrame
-	local origin = toVector(Flashlight.origin(toTable(cf.Position), toTable(cf.RightVector), toTable(cf.UpVector)))
-	dirState = Flashlight.step(dirState, toTable(cf.LookVector), dt)
-	local dir = toVector(dirState)
-	lightPart.CFrame = CFrame.lookAt(origin, origin + dir)
-
 	-- 自分と光源は遮蔽の判定から外す
 	local character = player.Character
 	rayParams.FilterDescendantsInstances = if character then { ghosts, lightPart, character } else { ghosts, lightPart }
+
+	-- 左手のライト: 位置は頭（無ければ胴）から左下、向きは狙いに少し遅れて追う
+	local cf = cam.CFrame
+	local base = cf.Position
+	local body = if character
+		then character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
+		else nil
+	if body and body:IsA("BasePart") then
+		base = body.Position
+	end
+	local origin = toVector(Flashlight.origin(toTable(base), toTable(cf.RightVector), toTable(cf.UpVector)))
+	-- 壁際では左手の位置が壁にめり込むので、体との間に何かあれば手前に寄せる
+	local block = workspace:Raycast(base, origin - base, rayParams)
+	if block then
+		origin = base:Lerp(block.Position, 0.8)
+	end
+	dirState = Flashlight.step(dirState, toTable(cf.LookVector), dt)
+	local dir = toVector(dirState)
+	lightPart.CFrame = CFrame.lookAt(origin, origin + dir)
 
 	for _, ghost in ghosts:GetChildren() do
 		if ghost:IsA("Model") then

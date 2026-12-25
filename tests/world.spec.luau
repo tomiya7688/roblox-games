@@ -217,3 +217,14 @@ test("garden is outdoor, bright and is the start room", function()
 	eq(g.outdoor, true)
 	eq(g.bright, true)
 end)
+
+test("every edge of the garden is a house wall or a fence", function()
+	local g = roomById("garden")
+	local spans = {}
+	for _, s in WorldLayout.openSides(g) do
+		table.insert(spans, `{s.axis}{s.at}:{s.from}-{s.to}`)
+	end
+	table.sort(spans)
+	-- 西側は温室・居間と接する z0-32 を除き、z32-48 だけ柵が要る
+	eq(table.concat(spans, " "), "x120:0-48 x72:32-48 z0:72-120 z48:72-120")
+end)

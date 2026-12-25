@@ -40,6 +40,7 @@ end
 
 local function buildWorld()
 	WorldBuilder.build(workspace)
+	WorldBuilder.applyLighting(game:GetService("Lighting"))
 
 	local room = WorldLayout.getRoom(WorldLayout.START_ROOM)
 	local spawn = Instance.new("SpawnLocation")
@@ -94,6 +95,15 @@ end
 
 local function isActive(session): boolean
 	return session ~= nil and session.profile ~= nil and not session.closed and not session.lost
+end
+
+-- 他の場所がロックを取った。もう保存できないので、操作を止めて退出させる（やり直さない）。
+local function markLost(session)
+	session.lost = true
+	session.sucking = false
+	if session.player.Parent then
+		session.player:Kick("データが別の場所で開かれました。入り直してください。")
+	end
 end
 
 local function openSession(player: Player)
@@ -158,8 +168,14 @@ local function closeSession(session)
 			return
 		end
 		for attempt = 1, LEAVE_ATTEMPTS do
-			if persistence:save(userId, session.profile) then
+			local ok, status = persistence:save(userId, session.profile)
+			if ok then
 				persistence:unlock(userId)
+				return
+			end
+			if status == "lost" then
+				markLost(session)
+				warn(`[Main] lost the lock of {userId}; profile not saved`)
 				return
 			end
 			if attempt < LEAVE_ATTEMPTS then
@@ -181,7 +197,12 @@ local function autosave(session)
 		locked(session, function()
 			if isActive(session) then
 				session.lastSave = os.clock()
-				session.dirty = not persistence:save(session.player.UserId, session.profile)
+				local ok, status = persistence:save(session.player.UserId, session.profile)
+				if status == "lost" then
+					markLost(session)
+				else
+					session.dirty = not ok
+				end
 			end
 		end)
 		session.saving = false
@@ -210,8 +231,7 @@ local function capture(userId: number, def): string
 		elseif outcome == "capped" then
 			notify(session.player, `{def.name}はもう持っています`)
 		elseif outcome == "lostLock" then
-			session.lost = true
-			session.player:Kick("データが別の場所で開かれました。入り直してください。")
+			markLost(session)
 		end
 	end)
 	return result
@@ -297,7 +317,12 @@ listen("Release", function(session, uid)
 		end
 		-- 先に所持から消したことを保存し、成功した時だけ在庫へ1回だけ戻す（複製を防ぐ）。
 		session.lastSave = os.clock()
-		if not persistence:save(session.player.UserId, profile) then
+		local saved, status = persistence:save(session.player.UserId, profile)
+		if status == "lost" then
+			markLost(session)
+			return
+		end
+		if not saved then
 			-- 書けたかもしれないので、元の値を再保存する。
 			session.dirty = true
 			notify(session.player, "保存できなかったので、逃がせませんでした")
