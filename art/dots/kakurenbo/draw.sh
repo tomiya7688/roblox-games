@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Reproduces kakurenbo.json (editable 48x48 project) and kakurenbo.png (480x480, nearest-neighbour, transparent).
-# Design: simple tube-shaped sheet ghost. One lavender silhouette: symmetric rounded dome,
-# straight near-vertical sides, gently wavy hem, one continuous dark outline. Two tiny rounded
-# hand bumps are part of the outline (no thumbs, no separate shapes). Shaded hollow face with two
-# yellow-green eyes, one small stitched patch. No hood flap, no legs, no spikes.
+# Design (rev 2, user taste: soft and fluffy): one lavender sheet ghost with a rounded dome, gently
+# bulging sides (not straight walls), a billowy wavy hem of three soft lobes, and one continuous dark
+# 1px outline. Two tiny rounded hand bumps are part of the outline. Soft cloth shading: a light
+# gradient plus two curved vertical folds in the lower body. Shaded hollow face (smaller than rev 1)
+# with two yellow-green eyes, one small stitched patch. No legs, no spikes.
 # Drawing goes through the dot_editor backend (PixelCommandAPI) in one process.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,27 +39,32 @@ CORE = (236, 255, 170, 255)  # eye glint
 # ---- silhouette (pixel centres are used for tests) -----------------------
 DOME_TOP = 5.0               # top of the dome
 DOME_CY = 16.0               # dome centre line; sides start here
-R = 11.0                     # tube half-width (straight sides)
+R = 11.0                     # half-width at the shoulders
+
+def side_half(py):
+    # sides bulge outward in the belly and come back in at the hem (soft, not a straight wall)
+    t = min(1.0, max(0.0, (py - DOME_CY) / 24.0))
+    return R + 1.3 * math.sin(math.pi * t)
 
 def hem_y(px):
-    # gently wavy hem: about two soft undulations across the body
-    return 40.3 + 1.3 * math.sin(0.5 * (px - CX) + 0.6)
+    # billowy hem: three soft rounded lobes across the body
+    return 39.6 + 1.1 * math.cos(2.0 * math.pi * (px - CX) / 10.0)
 
 def sheet(px, py):
-    if abs(px - CX) > R:
-        return False
     if py < DOME_CY:
-        # symmetric dome: half-width follows a circle of radius R
+        # rounded dome: circle of radius R centred on the shoulder line
         if py < DOME_TOP:
             return False
         half = R * math.sqrt(max(0.0, 1.0 - ((DOME_CY - py) / R) ** 2))
         return abs(px - CX) <= half
+    if abs(px - CX) > side_half(py):
+        return False
     return py <= hem_y(px)
 
 def hand_bump(px, py):
     # tiny rounded bumps on each side, merged into the silhouette
     for cx in (12.6, 35.4):
-        if ((px - cx) / 2.0) ** 2 + ((py - 26.0) / 2.6) ** 2 <= 1.0:
+        if ((px - cx) / 2.0) ** 2 + ((py - 27.0) / 2.6) ** 2 <= 1.0:
             return True
     return False
 
@@ -81,20 +87,22 @@ while q:
             q.append(n)
 
 # ---- hollow face, eyes, patch -------------------------------------------
-HOLLOW = {(x, y) for x in range(17, 32) for y in range(15, 28)
-          if ((x + 0.5 - CX) / 6.0) ** 2 + ((y + 0.5 - 21.5) / 4.8) ** 2 <= 1.0} & MASK
-EYES = [{(x, y) for x in (20, 21) for y in (19, 20, 21)},
-        {(x, y) for x in (26, 27) for y in (19, 20, 21)}]
-PATCH = {(x, y) for x in range(15, 19) for y in range(29, 33)}
+# smaller opening than rev 1 (rx 4.8 / ry 4.0 instead of 6.0 / 4.8)
+HOLLOW = {(x, y) for x in range(18, 31) for y in range(15, 28)
+          if ((x + 0.5 - CX) / 4.4) ** 2 + ((y + 0.5 - 21.0) / 4.0) ** 2 <= 1.0} & MASK
+EYES = [{(x, y) for x in (21, 22) for y in (19, 20, 21)},
+        {(x, y) for x in (25, 26) for y in (19, 20, 21)}]
+PATCH = {(x, y) for x in range(14, 18) for y in range(30, 34)}
 PATCH_RIM = {p for p in PATCH if any(n not in PATCH for n in nb(p))}
 
 # ---- colour per pixel ----------------------------------------------------
 def light(x, y):
-    # rounded light from a spot upper left of centre: 1 (lit) .. -1 (shadowed)
-    d = math.hypot((x + 0.5 - (CX - 4.0)) / R, (y + 0.5 - 12.0) / 19.0)
-    return 1.0 - 0.8 * d
+    # soft light from upper left: 1 (lit) .. -1 (shadowed)
+    d = math.hypot((x + 0.5 - (CX - 4.0)) / 12.0, (y + 0.5 - 13.0) / 19.0)
+    return 1.0 - 0.85 * d
 
 LEVELS = [(0.6, S5), (0.3, S4), (-0.05, S3), (-0.4, S2)]
+ORDER = [S1, S2, S3, S4, S5]
 
 def base_shade(x, y):
     v = light(x, y)
@@ -105,6 +113,20 @@ def base_shade(x, y):
             break
     return c
 
+def fold_x(k, py):
+    # two cloth folds in the lower body, drifting gently as they fall toward the hem
+    if k == 0:
+        return CX + 5.0 + 1.0 * math.sin(0.30 * (py - 22.0))
+    return CX - 4.0 + 0.8 * math.sin(0.28 * (py - 20.0) + 1.2)
+
+FOLD = set()
+for (x, y) in MASK:
+    if y < 23 or y > 37:
+        continue
+    for k in (0, 1):
+        if abs(x + 0.5 - fold_x(k, y + 0.5)) < 0.6:
+            FOLD.add((x, y))
+
 color = {}
 for p in MASK:
     x, y = p
@@ -112,11 +134,16 @@ for p in MASK:
         color[p] = K
         continue
     c = base_shade(x, y)
+    d = DIST.get(p, 9)
     # rounded rim: the second ring in is one step darker, so edges curve away
-    if DIST.get(p, 9) == 2 and c in (S4, S5):
+    if d == 2 and c in (S4, S5):
         c = S3
-    elif DIST.get(p, 9) == 2 and c == S3:
+    elif d == 2 and c == S3:
         c = S2
+    # cloth folds: one step darker in the fold line itself (not on the rim)
+    if p in FOLD and d >= 3:
+        i = ORDER.index(c)
+        c = ORDER[max(0, i - 1)]
     color[p] = c
 
 # patch: a small lavender square with a stitched rim

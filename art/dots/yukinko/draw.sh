@@ -44,10 +44,12 @@ R = 11.0                       # dome radius
 BELLY = 3.0                    # belly bulge: the skirt swells out, round and soft (never straight)
 
 def half_width(py):
-    t = min(1.0, max(0.0, (py - DOME_CY) / 21.0))
-    w = 10.4 + BELLY * math.sin(math.pi * (0.15 + 0.8 * t) * 0.9)
+    # even, gentle widening from the shoulders down to the hem: no pinch at the scarf,
+    # no belly-only bulge
+    t = min(1.0, max(0.0, (py - DOME_CY) / 23.0))
+    w = 10.9 + 2.0 * (t ** 1.3)
     # very soft undulation of the sides (cloth waves, no sharp corners)
-    w += 0.3 * math.sin(py * 0.9)
+    w += 0.15 * math.sin(py * 0.9)
     return w
 
 def hem_y(px):
