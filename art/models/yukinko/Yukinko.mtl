@@ -1,0 +1,77 @@
+newmtl Body
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 1.00
+
+newmtl Veil1
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.96
+
+newmtl Veil2
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.91
+
+newmtl Veil3
+Kd 0.8000 0.8706 0.9608
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.85
+
+newmtl Scarf
+Kd 0.4784 0.6667 0.8706
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 1.00
+
+newmtl ScarfTail
+Kd 0.3922 0.5804 0.8078
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 1.00
+
+newmtl Eyes
+Kd 0.1333 0.1961 0.3216
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 1.00
+
+newmtl Mouth
+Kd 0.1569 0.2196 0.3451
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 1.00
+
+newmtl Glint
+Kd 0.9804 0.9922 1.0000
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 1.00
+
+newmtl Blush
+Kd 0.9255 0.7216 0.8157
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 1.00
+
+newmtl Snow
+Kd 0.5804 0.7373 0.9333
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 1.00
+
