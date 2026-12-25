@@ -36,23 +36,69 @@ local function driftDirection(t)
 	return dx / len, dy / len, dz / len
 end
 
+-- 壁に押し付けられているとき、壁の外へ向かう成分を捨てて、壁に沿う向きにする。
+-- 全ての成分が捨てられた（角で完全に詰まった）ときは、箱の中央側へ動ける軸を選ぶ。
+-- これで止まらず、箱の外へも出ず、速さも超えない（向きは単位ベクトル）。
+local function slideDirection(p, lo, hi, dir)
+	local d = { dir[1], dir[2], dir[3] }
+	local blocked = { false, false, false }
+	for a = 1, 3 do
+		if (p[a] >= hi[a] and d[a] > 0) or (p[a] <= lo[a] and d[a] < 0) then
+			d[a] = 0
+			blocked[a] = true
+		end
+	end
+
+	local len = math.sqrt(d[1] * d[1] + d[2] * d[2] + d[3] * d[3])
+	if len > 1e-9 then
+		return { d[1] / len, d[2] / len, d[3] / len }
+	end
+
+	-- 詰まった: 動ける軸（幅のある軸）を選ぶ。壁に触れていない軸を優先する。
+	local function pickAxis(onlyFree)
+		local best, bestRoom = nil, 0
+		for a = 1, 3 do
+			local room = hi[a] - lo[a]
+			if room > 0 and (not onlyFree or not blocked[a]) and room > bestRoom then
+				best, bestRoom = a, room
+			end
+		end
+		return best
+	end
+	local a = pickAxis(true) or pickAxis(false)
+	local out = { 0, 0, 0 }
+	if a == nil then
+		return out
+	end
+	local centre = (lo[a] + hi[a]) / 2
+	out[a] = (p[a] < centre) and 1 or ((p[a] > centre) and -1 or 1)
+	return out
+end
+
 -- pos から1ステップ動いた位置を返す。
 -- threats: 脅威の位置の配列（空なら漂う）。min/max: 移動可能な箱。
 -- speed: 毎秒の速さ。dt: 経過秒。t: 時刻（向きの変化に使う）。
 function Flee.step(pos, threats, min, max, speed, dt, t)
-	local dx, dy, dz, step
+	local dir, step
 	if #threats == 0 then
-		dx, dy, dz = driftDirection(t)
+		local dx, dy, dz = driftDirection(t)
+		dir = { dx, dy, dz }
 		step = speed * dt * DRIFT_RATIO
 	else
-		dx, dy, dz = awayDirection(pos, threats, t)
+		local dx, dy, dz = awayDirection(pos, threats, t)
+		dir = { dx, dy, dz }
 		step = speed * dt
 	end
 
+	local p = { pos.x, pos.y, pos.z }
+	local lo = { min.x, min.y, min.z }
+	local hi = { max.x, max.y, max.z }
+	local d = slideDirection(p, lo, hi, dir)
+
 	return {
-		x = math.clamp(pos.x + dx * step, min.x, max.x),
-		y = math.clamp(pos.y + dy * step, min.y, max.y),
-		z = math.clamp(pos.z + dz * step, min.z, max.z),
+		x = math.clamp(pos.x + d[1] * step, min.x, max.x),
+		y = math.clamp(pos.y + d[2] * step, min.y, max.y),
+		z = math.clamp(pos.z + d[3] * step, min.z, max.z),
 	}
 end
 

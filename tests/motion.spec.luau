@@ -60,6 +60,59 @@ test("flee: stays inside the box when cornered at the min corner", function()
 	end
 end)
 
+test("flee: head-on into a wall slides along it instead of freezing", function()
+	local min = { x = -10, y = -10, z = -10 }
+	local max = { x = 10, y = 10, z = 10 }
+	-- 壁 x=10 に立ち、threat は反対側（真後ろ）にいる。押し付けられる向き。
+	local pos = { x = 10, y = 0, z = 0 }
+	local threat = { x = 0, y = 0, z = 0 }
+	for i = 1, 30 do
+		local nxt = Flee.step(pos, { threat }, min, max, 10, 0.1, i * 0.1)
+		eq(inBox(nxt, min, max), true)
+		local moved = dist(pos, nxt)
+		if not (moved > 1e-6) then
+			error(`frozen at step {i} at ({pos.x},{pos.y},{pos.z})`)
+		end
+		if not (moved <= 10 * 0.1 + 1e-9) then
+			error(`exceeded speed at step {i}: {moved}`)
+		end
+		pos = nxt
+	end
+end)
+
+test("flee: pushed against a wall from the side slides along the wall", function()
+	local min = { x = -10, y = -10, z = -10 }
+	local max = { x = 10, y = 10, z = 10 }
+	-- 壁 x=10 に立ち、threat は斜め後ろ（y が下）。y 方向へ滑るはず。
+	local pos = { x = 10, y = 0, z = 0 }
+	local threat = { x = 9, y = -1, z = 0 }
+	local nxt = Flee.step(pos, { threat }, min, max, 10, 0.1, 0)
+	eq(nxt.x, 10)
+	if not (nxt.y > pos.y) then
+		error(`expected slide to +y along the wall, got y={nxt.y}`)
+	end
+	eq(inBox(nxt, min, max), true)
+end)
+
+test("flee: cornered at max corner keeps moving, never leaves box or exceeds speed", function()
+	local min = { x = -10, y = -10, z = -10 }
+	local max = { x = 10, y = 10, z = 10 }
+	local pos = { x = 10, y = 10, z = 10 }
+	local threat = { x = 9, y = 9, z = 9 }
+	for i = 1, 50 do
+		local nxt = Flee.step(pos, { threat }, min, max, 10, 0.1, i * 0.1)
+		eq(inBox(nxt, min, max), true)
+		local moved = dist(pos, nxt)
+		if not (moved > 1e-6) then
+			error(`frozen at corner, step {i}`)
+		end
+		if not (moved <= 10 * 0.1 + 1e-9) then
+			error(`exceeded speed at step {i}: {moved}`)
+		end
+		pos = nxt
+	end
+end)
+
 test("flee: stays inside the box with no threats (drifts)", function()
 	local min = { x = -3, y = -3, z = -3 }
 	local max = { x = 3, y = 3, z = 3 }
