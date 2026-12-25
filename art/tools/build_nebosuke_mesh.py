@@ -12,26 +12,25 @@ import sys
 sys.dont_write_bytecode = True
 import numpy as np
 
-from build_ghost_mesh import Mesh, blob, clip, smoothstep
+from cloth_lib import drape_folds, veil_part, veil_rows
+from build_ghost_mesh import Mesh, blob, smoothstep
 
 S, LIFT = 0.13, 0.8
 CU, BOTTOM = 24.0, 42.2
-DOME_CY, DOME_H, R = 17.0, 10.0, 11.0
+R = 11.0                       # face layout radius
 BRIM_V = 14.2
-HEM, WAVE, LOBES = 40.8, 1.0, 5
-HAND_V, HAND_OUT = 27.2, 1.75
-N_TH = 40
+HEM, WAVE, LOBES = 40.6, 1.35, 5
+HAND_V, HAND_OUT = 27.4, 2.3
+DRIFT = 2.1                    # how far the hem trails backwards (art px)
+N_TH = 48
 
-# gentle horizontal gradation: (v of the band's lower edge, colour) top to bottom
-BANDS = [
-    (19.0, (238, 253, 246)), (23.0, (229, 250, 241)), (27.0, (220, 247, 236)),
-    (31.0, (210, 243, 231)), (35.0, (200, 238, 224)), (38.5, (189, 231, 217)),
-    (99.0, (177, 222, 208)),
-]
-COLOURS = {f"Body{i + 1:02d}": (c, "SmoothPlastic") for i, (_, c) in enumerate(BANDS)}
-ROOT = "Body04"
-COLOURS.update({k: (c, "SmoothPlastic") for k, c in {
-    "Underside":   (122, 172, 160),
+# soft silhouette of the sheet: (v, radius) puffy head, gentle tuck, billowing hem
+PROFILE_V = [14.2, 16.5, 19.5, 23.0, 26.5, 30.0, 33.0, 36.0, 38.5, 40.6, 43.0]
+PROFILE_R = [10.4, 11.8, 12.6, 12.4, 11.75, 11.75, 12.45, 13.4, 14.2, 14.4, 14.4]
+BRIM_R = PROFILE_R[0]
+
+COLOURS = {k: (c, "SmoothPlastic") for k, c in {
+    "Body":        (212, 244, 231),
     "Cap":         (172, 196, 240),
     "CapBrim":     (128, 154, 208),
     "Pompom":      (248, 249, 255),
@@ -39,32 +38,53 @@ COLOURS.update({k: (c, "SmoothPlastic") for k, c in {
     "Mouth":       (46, 32, 50),
     "MouthInside": (128, 76, 96),
     "Cheeks":      (248, 180, 194),
-}.items()})
+}.items()}
+SHEET = ("Body",) + tuple(f"Veil{i}" for i in range(1, 8))
+COLOURS.update({k: (COLOURS["Body"][0], "SmoothPlastic") for k in SHEET[1:]})
+for k in SHEET + ("Cap", "CapBrim"):     # matte, cloth-like
+    COLOURS[k] = (COLOURS[k][0], "Fabric")
+TRANSPARENCY = {k: round(0.02 * i, 2) for i, k in enumerate(SHEET) if i}   # hem fades into the air
+ROOT = "Body"
 
 
 def hem(th):
-    return HEM + WAVE * np.cos(LOBES * th)
+    """Lower edge of the sheet: uneven soft scallops, a little longer at the back."""
+    return (HEM + WAVE * np.cos(LOBES * th) + 0.45 * np.cos(2 * th + 0.6)
+            - 0.8 * np.cos(th))
 
 
-def dome_radius(v):
-    return R * np.sqrt(np.clip(1 - (np.clip(DOME_CY - v, 0, None) / DOME_H) ** 2, 0, 1))
+def spline(x, xs, ys):
+    """Smooth (C1) Hermite curve through the control points."""
+    xs, ys = np.array(xs, float), np.array(ys, float)
+    m = np.gradient(ys, xs)
+    i = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
+    h = xs[i + 1] - xs[i]
+    t = np.clip((x - xs[i]) / h, 0, 1)
+    t2, t3 = t * t, t * t * t
+    return ((2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i]
+            + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1])
 
 
 def profile(th, s):
-    """(radius, v) of the plain tube; s = 0 under the cap brim, 1 at the hem."""
+    """(radius, v) of the sheet; s = 0 under the cap brim, 1 at the hem."""
     v = BRIM_V + (hem(th) - BRIM_V) * s
-    low = smoothstep((v - 29) / 13)
-    return dome_radius(v) + low * (0.45 + 0.45 * np.cos(LOBES * th)), v
+    r = spline(v, PROFILE_V, PROFILE_R)
+    r = r + drape_folds(th, v, 15.5, 37.0, lobes=LOBES)
+    r = r - 1.3 * np.clip((s - 0.84) / 0.16, 0, 1) ** 2            # rounded, tucked-in edge
+    return r, v
 
 
 def surface(th, s):
     th, s = np.asarray(th, float), np.asarray(s, float)
     r, v = profile(th, s)
-    for side in (-1, 1):                                   # tiny hand bumps
-        da = np.angle(np.exp(1j * (th - side * 1.50)))
-        d2 = (da * R / 2.7) ** 2 + ((v - HAND_V) / 2.4) ** 2
-        r = r + HAND_OUT * np.exp(-d2 ** 1.25)
-    return np.stack([-r * np.sin(th) * S, (BOTTOM - v) * S + LIFT, -r * np.cos(th) * S], -1)
+    for side in (-1, 1):                                   # little mitten hands, drooping softly
+        da = np.angle(np.exp(1j * (th - side * 1.42)))
+        droop = v - HAND_V - 0.5 * np.clip(r - 11, 0, None)
+        d2 = (da * R / 2.9) ** 2 + (droop / 2.2) ** 2
+        r = r + HAND_OUT * np.exp(-d2)
+    drift = DRIFT * smoothstep((v - 24) / 18) ** 1.5       # the sheet floats: hem trails behind
+    y = (BOTTOM - v) * S + LIFT
+    return np.stack([-r * np.sin(th) * S, y, (-r * np.cos(th) + drift) * S], -1)
 
 
 def surface_normal(th, s):
@@ -76,42 +96,32 @@ def surface_normal(th, s):
 
 def build_body(meshes):
     ths = np.linspace(-np.pi, np.pi, N_TH + 1)
-    mids = (ths[1:] + ths[:-1]) / 2                       # extra columns so the hands stay smooth
-    ths = np.sort(np.r_[ths, mids[np.abs(np.abs(mids) - 1.5) < 0.36]])
-    n_col = len(ths) - 1
-    ts = np.r_[np.linspace(0, 0.12, 3), np.linspace(0.12, 1, 17)[1:]]
-    cuts = [(f"Body{i + 1:02d}", lambda th, s, e=e: e - profile(th, s)[1])
-            for i, (e, _) in enumerate(BANDS[:-1])]
-
-    def emit(name, poly):
-        if len(poly) < 3:
-            return
-        m = meshes.setdefault(name, Mesh())
-        a = np.array(poly)
-        ids = [m.vert(p, n) for p, n in zip(surface(a[:, 0], a[:, 1]), surface_normal(a[:, 0], a[:, 1]))]
-        for i in range(1, len(ids) - 1):
-            m.tri(ids[0], ids[i], ids[i + 1])
-
+    n_col = N_TH
+    ts = np.r_[np.linspace(0, 0.8, 18), np.linspace(0.8, 1, 7)[1:]]
+    sheet = [meshes.setdefault(k, Mesh()) for k in SHEET]
+    m, veil = sheet[0], sheet[-1]
+    TH, T = np.meshgrid(ths, ts, indexing="ij")
+    TS = np.clip(veil_rows(TH, T, lobes=LOBES), 0, 1)
+    P, N = surface(TH, TS), surface_normal(TH, TS)
+    ids = [[m.vert(P[i, j], N[i, j]) for j in range(len(ts))] for i in range(len(ths))]
     for i in range(n_col):
         for j in range(len(ts) - 1):
-            poly = [np.array(p) for p in ((ths[i], ts[j]), (ths[i + 1], ts[j]),
-                                          (ths[i + 1], ts[j + 1]), (ths[i], ts[j + 1]))]
-            for name, fn in cuts:
-                inside, poly = clip(poly, fn)
-                emit(name, inside)
-                if len(poly) < 3:
-                    break
-            emit(f"Body{len(BANDS):02d}", poly)
+            a, b, c, d = ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]
+            # each veil part gets its own Mesh but copies the shared positions and normals
+            part = veil_part((ts[j] + ts[j + 1]) / 2)
+            dest = sheet[part]
+            for tri in ((a, b, c), (a, c, d)):
+                dest.tri(*(tri if dest is m else [dest.vert(m.v[q], m.n[q]) for q in tri]))
 
-    # underside: the hem turns inwards into a shallow hollow
+    # underside: the hem turns inwards into a shallow hollow (same mesh, same colour)
     rim = surface(ths[:-1], np.ones(n_col))
-    centre = np.array([0, rim[:, 1].mean(), 0])
+    centre = rim.mean(0)
     rings = []
-    for k in (0.0, 0.35, 0.7, 1.0):
+    for k in (0.0, 0.3, 0.65, 1.0):
         ring = centre + (rim - centre) * (1 - k * 0.999)
-        ring[:, 1] = rim[:, 1] * (1 - smoothstep(k)) + (centre[1] + 0.7) * smoothstep(k)
+        ring[:, 1] = rim[:, 1] * (1 - smoothstep(k)) + (rim[:, 1].min() - 0.06) * smoothstep(k)
         rings.append(ring)
-    loft(meshes.setdefault("Underside", Mesh()), np.array(rings), lambda k, p: np.array([0, -1.0, 0]))
+    loft(veil, np.array(rings), lambda k, p: np.array([0, -1.0, 0]))
 
 
 def loft(mesh, grid, facing):
@@ -162,7 +172,7 @@ def brim_wave(a):
 
 def build_cap(meshes):
     seg = 28
-    pts = [(u, v, r if r else dome_radius(BRIM_V) + 0.25) for u, v, r in SPINE]
+    pts = [(u, v, r if r else BRIM_R + 0.25) for u, v, r in SPINE]
     path = catmull(pts, 2)
     ang = np.linspace(-np.pi, np.pi, seg, endpoint=False)
     centres = np.array([world(u, v) for u, v, _ in path])
@@ -183,7 +193,7 @@ def build_cap(meshes):
     # soft rolled brim hiding the seam between cap and sheet
     n, tube = 36, 6
     a = np.linspace(-np.pi, np.pi, n, endpoint=False)
-    major = (dome_radius(BRIM_V) + 0.2) * S
+    major = (BRIM_R + 0.2) * S
     y = (BOTTOM - brim_wave(a)) * S + LIFT
     mid = np.stack([-major * np.sin(a), y, -major * np.cos(a)], -1)
     out = np.stack([-np.sin(a), 0 * a, -np.cos(a)], -1)
@@ -249,7 +259,8 @@ def write(meshes, out):
     with open(os.path.join(out, "Nebosuke.mtl"), "w") as f:
         for name, (col, _) in COLOURS.items():
             rgb = " ".join(f"{c / 255:.4f}" for c in col)
-            f.write(f"newmtl {name}\nKd {rgb}\nKa 0 0 0\nKs 0 0 0\nillum 1\n\n")
+            f.write(f"newmtl {name}\nKd {rgb}\nKa 0 0 0\nKs 0 0 0\nillum 1\n"
+                    f"d {1 - TRANSPARENCY.get(name, 0)}\n\n")
     base = 1
     with open(os.path.join(out, "Nebosuke.obj"), "w") as f:
         f.write("# nebosuke ghost; units = studs; Y up; front = -Z\nmtllib Nebosuke.mtl\n")
@@ -264,6 +275,7 @@ def write(meshes, out):
             base += len(used)
     rows = "\n".join(f'\t{n} = {{Color3.fromRGB({c[0]}, {c[1]}, {c[2]}), Enum.Material.{mat}}},'
                      for n, (c, mat) in COLOURS.items())
+    see = ", ".join(f"{k} = {t}" for k, t in TRANSPARENCY.items())
     with open(os.path.join(out, "set_appearance.lua"), "w") as f:
         f.write(f"""-- Generated by build_nebosuke_mesh.py.
 -- Studio: import Nebosuke.obj with the 3D Importer, select the imported Model, run this in the Command Bar.
@@ -272,6 +284,7 @@ assert(model and model:IsA("Model"), "Select the imported Nebosuke model first")
 local look = {{
 {rows}
 }}
+local see = {{ {see} }}
 local root = model:FindFirstChild("{ROOT}", true)
 assert(root, "{ROOT} mesh not found: check the mesh names after import")
 for _, part in model:GetDescendants() do
@@ -283,6 +296,7 @@ for _, part in model:GetDescendants() do
 \t\t\twarn("no appearance for", part.Name)
 \t\tend
 \t\tpart.TextureID = ""
+\t\tpart.Transparency = see[part.Name] or 0
 \t\tpart.CanCollide, part.CanTouch, part.CastShadow = false, false, false
 \t\tpart.Massless = part ~= root
 \t\tpart.Anchored = part == root
@@ -294,6 +308,13 @@ for _, part in model:GetDescendants() do
 end
 model.PrimaryPart = root
 model.Name = "Nebosuke"
+-- soft pale rim around the whole ghost (Roblox shows at most 31 Highlights at once)
+local rim = Instance.new("Highlight")
+rim.Name = "SoftRim"
+rim.FillColor, rim.FillTransparency = Color3.fromRGB(225, 250, 255), 0.92
+rim.OutlineColor, rim.OutlineTransparency = Color3.fromRGB(235, 252, 255), 0.55
+rim.DepthMode = Enum.HighlightDepthMode.Occluded
+rim.Parent = model
 """)
 
 

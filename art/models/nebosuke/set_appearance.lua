@@ -3,24 +3,25 @@
 local model = game:GetService("Selection"):Get()[1]
 assert(model and model:IsA("Model"), "Select the imported Nebosuke model first")
 local look = {
-	Body01 = {Color3.fromRGB(238, 253, 246), Enum.Material.SmoothPlastic},
-	Body02 = {Color3.fromRGB(229, 250, 241), Enum.Material.SmoothPlastic},
-	Body03 = {Color3.fromRGB(220, 247, 236), Enum.Material.SmoothPlastic},
-	Body04 = {Color3.fromRGB(210, 243, 231), Enum.Material.SmoothPlastic},
-	Body05 = {Color3.fromRGB(200, 238, 224), Enum.Material.SmoothPlastic},
-	Body06 = {Color3.fromRGB(189, 231, 217), Enum.Material.SmoothPlastic},
-	Body07 = {Color3.fromRGB(177, 222, 208), Enum.Material.SmoothPlastic},
-	Underside = {Color3.fromRGB(122, 172, 160), Enum.Material.SmoothPlastic},
-	Cap = {Color3.fromRGB(172, 196, 240), Enum.Material.SmoothPlastic},
-	CapBrim = {Color3.fromRGB(128, 154, 208), Enum.Material.SmoothPlastic},
+	Body = {Color3.fromRGB(212, 244, 231), Enum.Material.Fabric},
+	Cap = {Color3.fromRGB(172, 196, 240), Enum.Material.Fabric},
+	CapBrim = {Color3.fromRGB(128, 154, 208), Enum.Material.Fabric},
 	Pompom = {Color3.fromRGB(248, 249, 255), Enum.Material.SmoothPlastic},
 	Lids = {Color3.fromRGB(40, 54, 66), Enum.Material.SmoothPlastic},
 	Mouth = {Color3.fromRGB(46, 32, 50), Enum.Material.SmoothPlastic},
 	MouthInside = {Color3.fromRGB(128, 76, 96), Enum.Material.SmoothPlastic},
 	Cheeks = {Color3.fromRGB(248, 180, 194), Enum.Material.SmoothPlastic},
+	Veil1 = {Color3.fromRGB(212, 244, 231), Enum.Material.Fabric},
+	Veil2 = {Color3.fromRGB(212, 244, 231), Enum.Material.Fabric},
+	Veil3 = {Color3.fromRGB(212, 244, 231), Enum.Material.Fabric},
+	Veil4 = {Color3.fromRGB(212, 244, 231), Enum.Material.Fabric},
+	Veil5 = {Color3.fromRGB(212, 244, 231), Enum.Material.Fabric},
+	Veil6 = {Color3.fromRGB(212, 244, 231), Enum.Material.Fabric},
+	Veil7 = {Color3.fromRGB(212, 244, 231), Enum.Material.Fabric},
 }
-local root = model:FindFirstChild("Body04", true)
-assert(root, "Body04 mesh not found: check the mesh names after import")
+local see = { Veil1 = 0.02, Veil2 = 0.04, Veil3 = 0.06, Veil4 = 0.08, Veil5 = 0.1, Veil6 = 0.12, Veil7 = 0.14 }
+local root = model:FindFirstChild("Body", true)
+assert(root, "Body mesh not found: check the mesh names after import")
 for _, part in model:GetDescendants() do
 	if part:IsA("MeshPart") then
 		local entry = look[part.Name]
@@ -30,6 +31,7 @@ for _, part in model:GetDescendants() do
 			warn("no appearance for", part.Name)
 		end
 		part.TextureID = ""
+		part.Transparency = see[part.Name] or 0
 		part.CanCollide, part.CanTouch, part.CastShadow = false, false, false
 		part.Massless = part ~= root
 		part.Anchored = part == root
@@ -41,3 +43,10 @@ for _, part in model:GetDescendants() do
 end
 model.PrimaryPart = root
 model.Name = "Nebosuke"
+-- soft pale rim around the whole ghost (Roblox shows at most 31 Highlights at once)
+local rim = Instance.new("Highlight")
+rim.Name = "SoftRim"
+rim.FillColor, rim.FillTransparency = Color3.fromRGB(225, 250, 255), 0.92
+rim.OutlineColor, rim.OutlineTransparency = Color3.fromRGB(235, 252, 255), 0.55
+rim.DepthMode = Enum.HighlightDepthMode.Occluded
+rim.Parent = model
