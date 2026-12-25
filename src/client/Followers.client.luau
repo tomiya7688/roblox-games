@@ -4,6 +4,7 @@
 -- エモートは「おばけにエモート」ボタン / G キー / ゲームパッドの X ボタンで開き、送るのは名前だけ。
 -- 届いた Emote(userId, name) で、その持ち主の仲間が跳ねる・回る。
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -299,8 +300,18 @@ local menuCorner = Instance.new("UICorner")
 menuCorner.CornerRadius = UDim.new(0, 8)
 menuCorner.Parent = menu
 
+local menuItems: { GuiObject } = {}
+
 local function setMenuOpen(open: boolean)
 	menu.Visible = open
+	if open and menuItems[1] ~= nil then
+		GuiService.SelectedObject = menuItems[1]
+	elseif not open then
+		local selected = GuiService.SelectedObject
+		if selected ~= nil and menu:IsAncestorOf(selected) then
+			GuiService.SelectedObject = nil
+		end
+	end
 end
 
 local function emoteItem(name: string, y: number)
@@ -310,6 +321,7 @@ local function emoteItem(name: string, y: number)
 		Position = UDim2.fromOffset(8, y),
 		Size = UDim2.new(1, -16, 0, 44),
 	}, menu)
+	table.insert(menuItems, b)
 	b.Activated:Connect(function()
 		setMenuOpen(false)
 		sendEmote(name)
@@ -329,3 +341,79 @@ ContextActionService:BindAction("ToggleEmote", function(_, inputState)
 	end
 	return Enum.ContextActionResult.Pass
 end, false, Enum.KeyCode.G, Enum.KeyCode.ButtonX)
+
+ContextActionService:BindAction("CloseEmote", function(_, inputState)
+	if inputState == Enum.UserInputState.Begin and menu.Visible then
+		setMenuOpen(false)
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.ButtonB)
+
+-- ===== 自分のエモートを検知して、仲間に跳ねてもらう =====
+-- Animate スクリプトのエモート（wave/point/dance*/laugh/cheer）と、HumanoidDescription のエモートを照合する。
+local function emoteAnimationIds(character: Model): { [string]: boolean }
+	local ids: { [string]: boolean } = {}
+	local animate = character:FindFirstChild("Animate")
+	if animate then
+		for _, group in animate:GetChildren() do
+			local n = string.lower(group.Name)
+			if n == "wave" or n == "point" or n == "laugh" or n == "cheer" or string.match(n, "^dance%d*$") then
+				for _, anim in group:GetDescendants() do
+					if anim:IsA("Animation") and anim.AnimationId ~= "" then
+						ids[anim.AnimationId] = true
+					end
+				end
+			end
+		end
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local description = if humanoid then humanoid:FindFirstChildOfClass("HumanoidDescription") else nil
+	if description then
+		local ok, emotes = pcall(function()
+			return description:GetEmotes()
+		end)
+		if ok and type(emotes) == "table" then
+			for _, assets in emotes do
+				if type(assets) == "table" then
+					for _, asset in assets do
+						if type(asset) == "number" then
+							ids["rbxassetid://" .. tostring(asset)] = true
+						elseif type(asset) == "string" then
+							ids[asset] = true
+						end
+					end
+				end
+			end
+		end
+	end
+	return ids
+end
+
+local function watchCharacter(character: Model)
+	task.spawn(function()
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		local animator = if humanoid then humanoid:WaitForChild("Animator", 10) else nil
+		if animator == nil or not animator:IsA("Animator") then
+			return
+		end
+		local ids: { [string]: boolean }? = nil
+		animator.AnimationPlayed:Connect(function(track)
+			local anim = track.Animation
+			if anim == nil then
+				return
+			end
+			if ids == nil then
+				ids = emoteAnimationIds(character)
+			end
+			if ids[anim.AnimationId] then
+				sendEmote("jump")
+			end
+		end)
+	end)
+end
+
+local localPlayer = Players.LocalPlayer
+if localPlayer.Character then
+	watchCharacter(localPlayer.Character)
+end
+localPlayer.CharacterAdded:Connect(watchCharacter)

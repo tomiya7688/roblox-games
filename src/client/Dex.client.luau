@@ -65,9 +65,9 @@ end
 local function button(props: { [string]: any }, parent: Instance): TextButton
 	props.AutoButtonColor = true
 	props.BorderSizePixel = 0
-	props.Font = Enum.Font.GothamBold
-	props.TextSize = 20
-	props.TextColor3 = COLOR_TEXT
+	props.Font = props.Font or Enum.Font.GothamBold
+	props.TextSize = props.TextSize or 20
+	props.TextColor3 = props.TextColor3 or COLOR_TEXT
 	props.BackgroundColor3 = props.BackgroundColor3 or COLOR_BUTTON
 	local b = make("TextButton", props, parent)
 	corner(b)
@@ -76,8 +76,8 @@ end
 
 local function label(props: { [string]: any }, parent: Instance): TextLabel
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = Enum.Font.GothamMedium
-	props.TextSize = 20
+	props.Font = props.Font or Enum.Font.GothamMedium
+	props.TextSize = props.TextSize or 20
 	props.TextColor3 = props.TextColor3 or COLOR_TEXT
 	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 	props.TextWrapped = true
@@ -181,16 +181,19 @@ local notice = label({
 	Size = UDim2.new(1, -32, 0, 36),
 }, panel)
 
--- 逃がす確認。パネルの上に重ねる。
-local confirm = make("Frame", {
+-- 逃がす確認。画面全体を覆う黒幕（TextButton）。Modal にして、開いている間は下の操作を一切受けない。
+local confirm = make("TextButton", {
 	Name = "Confirm",
+	Text = "",
+	AutoButtonColor = false,
+	Modal = false,
 	Visible = false,
 	Size = UDim2.fromScale(1, 1),
 	BackgroundColor3 = Color3.new(0, 0, 0),
 	BackgroundTransparency = 0.4,
 	BorderSizePixel = 0,
 	ZIndex = 5,
-}, panel)
+}, gui)
 
 local confirmBox = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -340,7 +343,7 @@ local function renderStorage()
 		}, row)
 
 		local toggle = button({
-			Name = "Toggle",
+			Name = `Toggle{uid}`,
 			Text = if following then "仲間から外す" else "仲間にする",
 			BackgroundColor3 = if following then COLOR_TAB_OFF else COLOR_BUTTON,
 			Position = UDim2.fromOffset(12, 52),
@@ -363,7 +366,7 @@ local function renderStorage()
 		end)
 
 		local release = button({
-			Name = "Release",
+			Name = `Release{uid}`,
 			Text = "逃がす",
 			BackgroundColor3 = COLOR_DANGER,
 			Position = UDim2.new(0.5, 6, 0, 52),
@@ -375,7 +378,41 @@ local function renderStorage()
 	end
 end
 
+-- 選択中のボタンの名前（パネル内のみ）。再描画で消える前に覚えておく。
+local function selectedNameInPanel(): string?
+	local sel = GuiService.SelectedObject
+	if sel ~= nil and sel:IsA("GuiButton") and panel:IsAncestorOf(sel) then
+		return sel.Name
+	end
+	return nil
+end
+
+-- 名前で選択を戻す。無ければタブに戻す（パネルが開いているときだけ）。
+local function restoreSelection(name: string?)
+	if name ~= nil then
+		local found = panel:FindFirstChild(name, true)
+		if found ~= nil and found:IsA("GuiButton") then
+			GuiService.SelectedObject = found
+			return
+		end
+	end
+	if panel.Visible then
+		GuiService.SelectedObject = tabDexButton
+	end
+end
+
+-- パネル内のボタンを一括で受け付け／止める（確認を開いている間は止める）。
+local function setUnderlying(enabled: boolean)
+	for _, d in panel:GetDescendants() do
+		if d:IsA("GuiButton") then
+			d.Selectable = enabled
+			d.Active = enabled
+		end
+	end
+end
+
 refresh = function()
+	local prev = selectedNameInPanel()
 	clearList()
 	if tab == "dex" then
 		renderDex()
@@ -384,17 +421,37 @@ refresh = function()
 	end
 	tabDexButton.BackgroundColor3 = if tab == "dex" then COLOR_TAB_ON else COLOR_TAB_OFF
 	tabStorageButton.BackgroundColor3 = if tab == "storage" then COLOR_TAB_ON else COLOR_TAB_OFF
+	if confirm.Visible then
+		setUnderlying(false)
+		GuiService.SelectedObject = releaseNo
+	else
+		restoreSelection(prev)
+	end
 end
 
 -- ===== 逃がす確認 =====
 closeConfirm = function()
+	local uid = confirmUid
 	confirmUid = nil
 	confirm.Visible = false
+	confirm.Modal = false
+	setUnderlying(true)
+	if panel.Visible then
+		-- 「逃がす」を押したボタンへ戻す。その行が消えていればタブへ。
+		local back = if uid ~= nil then panel:FindFirstChild(`Release{uid}`, true) else nil
+		if back ~= nil and back:IsA("GuiButton") then
+			GuiService.SelectedObject = back
+		else
+			GuiService.SelectedObject = tabDexButton
+		end
+	end
 end
 
 openConfirm = function(uid: string, name: string)
 	confirmUid = uid
 	confirmText.Text = `「{name}」を逃がしますか？\n逃がしたおばけは手元に戻りません。図鑑の記録は残ります。\n（ほかのプレイヤーが捕まえられるようになります）`
+	setUnderlying(false)
+	confirm.Modal = true
 	confirm.Visible = true
 	GuiService.SelectedObject = releaseNo
 end
@@ -417,13 +474,17 @@ releaseNo.Activated:Connect(closeConfirm)
 -- ===== 開閉・タブ =====
 local function setOpen(open: boolean)
 	panel.Visible = open
+	-- パネルは入力を受け止める（後ろの掃除機の操作が届かないように）。
+	panel.Active = open
+	-- 掃除機のスクリプトはこの属性を見て、開いている間は吸引しない。
+	Players.LocalPlayer:SetAttribute("UiOpen", open)
 	if open then
 		refresh()
 		GuiService.SelectedObject = tabDexButton
 	else
 		closeConfirm()
 		local selected = GuiService.SelectedObject
-		if selected ~= nil and panel:IsAncestorOf(selected) then
+		if selected ~= nil and (panel:IsAncestorOf(selected) or confirm:IsAncestorOf(selected)) then
 			GuiService.SelectedObject = nil
 		end
 	end
