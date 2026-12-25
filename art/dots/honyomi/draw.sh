@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Reproduces honyomi.json (editable 48x48 project) and honyomi.png (480x480, nearest-neighbour, transparent).
-# 「ほんよみ」: a bookworm-like scholar ghost, not a worm or bug. Same tube-shaped sheet silhouette as the
-# other ghosts (symmetric rounded dome, straight sides, gently wavy hem, one continuous dark outline).
-# Two tiny rounded hand bumps sit on the sides and hold a small closed book in front of the body.
-# Round wire glasses with dark dot eyes and a small mouth. Pale dusty-blue body; book has a muted rose cover.
-# No legs, spikes or antennae. Drawing goes through the dot_editor backend (PixelCommandAPI) in one process.
+# 「ほんよみ」: a scholar ghost holding an OPEN book low on its belly.
+# Soft, fluffy sheet: domed top, gently bulging sides (widest around the belly), billowy scalloped hem.
+# One continuous dark outline, no legs, spikes or antennae.
+# Two tiny rounded hand bumps on the sides hold the open book: two cream pages with a centre fold,
+# text lines, and a rose cover rim. The book sits well below the face (round wire glasses, dot eyes, small smile).
+# Drawing goes through the dot_editor backend (PixelCommandAPI) in one process.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOT_EDITOR="${DOT_EDITOR:-/home/user/tomiya7688/dot_editor}"
@@ -31,36 +32,44 @@ S4 = (162, 180, 202, 255)    # light
 S5 = (198, 212, 226, 255)    # highlight
 LENS = (226, 238, 246, 255)  # glass fill
 LENS_GLINT = (252, 255, 255, 255)
-BC_D = (110, 62, 76, 255)    # book cover, spine side (dark rose)
-BC = (142, 88, 102, 255)     # book cover (muted rose)
-BC_H = (170, 118, 128, 255)  # book cover highlight (top edge)
-LABEL = (214, 178, 168, 255) # small cover label
-PAGE = (236, 230, 212, 255)  # page edge (cream)
-PAGE_D = (208, 200, 180, 255)
+BC_D = (110, 62, 76, 255)    # book cover, lower rim (dark rose)
+BC = (142, 88, 102, 255)     # book cover rim (muted rose)
+PAGE = (240, 234, 216, 255)  # page (cream)
+PAGE_D = (196, 184, 162, 255)  # centre fold shade
+TEXT = (138, 128, 138, 255)  # text lines (muted mauve-grey)
 
 # ---- silhouette (pixel centres are used for tests) -----------------------
 DOME_TOP = 5.0               # top of the dome
 DOME_CY = 16.0               # dome centre line; sides start here
-R = 11.0                     # tube half-width (straight sides)
+R = 11.0                     # tube half-width at the top of the sides
+BULGE = 1.2                  # how much the belly swells out past R (soft, curved sides)
+
+def half_width(py):
+    # widest around the belly (y ~ 28), easing back to R toward the hem
+    t = min(1.0, max(0.0, (py - DOME_CY) / 24.0))
+    return R + BULGE * math.sin(math.pi * t)
 
 def hem_y(px):
-    # gently wavy hem: about two soft undulations across the body
-    return 40.3 + 1.3 * math.sin(0.5 * (px - CX) + 0.6)
+    # billowy hem: rounded lobes (cos^2 keeps every bend smooth, no sharp points)
+    dx = px - CX
+    return 40.6 - 1.4 * (math.cos(math.pi * dx / 6.0) ** 2)
 
 def sheet(px, py):
-    if abs(px - CX) > R:
-        return False
     if py < DOME_CY:
         if py < DOME_TOP:
             return False
         half = R * math.sqrt(max(0.0, 1.0 - ((DOME_CY - py) / R) ** 2))
         return abs(px - CX) <= half
+    if abs(px - CX) > half_width(py):
+        return False
     return py <= hem_y(px)
 
+HAND_CY = 34.0
+HANDS = ((CX - 12.0, HAND_CY), (CX + 12.0, HAND_CY))   # 12 and 36
+
 def hand_bump(px, py):
-    # tiny rounded hand bumps on each side, merged into the silhouette
-    for cx in (14.0, 34.0):
-        if ((px - cx) / 2.4) ** 2 + ((py - 30.0) / 2.4) ** 2 <= 1.0:
+    for cx, cy in HANDS:
+        if ((px - cx) / 2.6) ** 2 + ((py - cy) / 2.6) ** 2 <= 1.0:
             return True
     return False
 
@@ -82,10 +91,33 @@ while q:
             DIST[n] = DIST[p] + 1
             q.append(n)
 
-# ---- book (closed, held in front), glasses, face --------------------------
-BOOK_BOX = {(x, y) for x in range(16, 32) for y in range(27, 34)}
-BOOK = BOOK_BOX & MASK
+# ---- open book (held low, in front of the belly) --------------------------
+# Left page covers x 15..23, right page is its mirror (x 24..32 about CX=24).
+# Pages fan out: the outer top edge rises and the outer bottom drops, so the
+# spread reads as an open book with a centre fold, not a mouth.
+def page_extent(x):
+    u = (CX - (x + 0.5)) / 8.0          # 0 at the fold, 1 at the outer edge
+    u = min(1.0, max(0.0, u))
+    top = 29.5 - 2.4 * u                 # top edge of the page (continuous y)
+    bottom = 36.0 + 1.0 * u              # bottom edge of the page
+    return top, bottom
+
+PAGES = set()
+for x in range(16, 24):
+    top, bottom = page_extent(x)
+    for y in range(H):
+        if top <= y + 0.5 < bottom:
+            PAGES.add((x, y))
+            PAGES.add((47 - x, y))      # mirror to the right page
+
+# cover rim: one pixel around the pages (dilate by 1, 4-neighbour)
+BOOK = set(PAGES)
+for p in PAGES:
+    for n in nb(p):
+        BOOK.add(n)
+BOOK &= MASK
 BOOK_RIM = {p for p in BOOK if any(n not in BOOK for n in nb(p))}
+COVER = BOOK - PAGES - BOOK_RIM
 
 # round wire glasses: one 7x6 lens template, mirrored for the other eye, with a 2px bridge
 LENS_ROWS = [
@@ -110,10 +142,22 @@ for ox in (16, 25):                       # left lens x16..22, right lens x25..3
                 GLASS.add(p)
             elif ch == "W":
                 GLINT.add(p)
-            if ch == "K" and False:
-                pass
     EYES |= {(ox + 3, 19), (ox + 3, 20)}
 FRAME |= {(23, 18), (24, 18)}            # bridge
+
+# small smile, well above the book
+SMILE = {(21, 24), (22, 25), (23, 25), (24, 25), (25, 25), (26, 24)}
+
+# text lines on each page (short lines, kept off the fold and the outer margin)
+TEXT_PIX = set()
+for y in (30, 32, 34):
+    for x in range(17, 22):
+        TEXT_PIX.add((x, y))
+    for x in range(26, 31):
+        TEXT_PIX.add((x, y))
+TEXT_PIX = {p for p in TEXT_PIX if p in PAGES}
+# shorter last line on each page so the text reads as writing
+TEXT_PIX -= {(x, 34) for x in (20, 21)} | {(x, 34) for x in (27, 28, 29, 30)}
 
 # ---- colour per pixel ----------------------------------------------------
 def light(x, y):
@@ -146,26 +190,23 @@ for p in MASK:
         c = S2
     color[p] = c
 
-# book: rose cover, dark spine on the left, cream page edge on the right, small label
-for p in BOOK:
-    if p in BOOK_RIM:
-        color[p] = K
-        continue
+# book: dark outline, rose cover rim (darker along the bottom), cream pages with fold and text
+for p in BOOK_RIM:
+    color[p] = K
+for p in COVER:
     x, y = p
-    if x in (17, 18):
-        color[p] = BC_D
-    elif x == 30:
-        color[p] = PAGE if y % 2 == 0 else PAGE_D
-    elif y == 28:
-        color[p] = BC_H
-    else:
-        color[p] = BC
-for x in range(21, 27):
-    for y in (30, 31):
-        if (x, y) in BOOK and (x, y) not in BOOK_RIM:
-            color[(x, y)] = LABEL
+    color[p] = BC_D if y >= 36 else BC
+for p in PAGES:
+    x, y = p
+    color[p] = PAGE
+for p in PAGES:
+    x, y = p
+    if x in (23, 24):
+        color[p] = PAGE_D               # centre fold
+for p in TEXT_PIX:
+    color[p] = TEXT
 
-# glasses: lens glass, glints, dark frame; eyes
+# glasses: lens glass, glints, dark frame; eyes; smile
 for p in GLASS:
     color[p] = LENS
 for p in GLINT:
@@ -174,11 +215,13 @@ for p in FRAME:
     color[p] = K
 for p in EYES:
     color[p] = K
+for p in SMILE:
+    color[p] = K
 
 # ---- write the project ---------------------------------------------------
 glyph = {K: "#", S1: "5", S2: "4", S3: "3", S4: "2", S5: "1",
-         LENS: "g", LENS_GLINT: "w", BC_D: "d", BC: "b", BC_H: "h",
-         LABEL: "l", PAGE: "p", PAGE_D: "q"}
+         LENS: "g", LENS_GLINT: "w", BC_D: "d", BC: "b",
+         PAGE: "p", PAGE_D: "q", TEXT: "t"}
 for y in range(H):
     print("".join(glyph.get(color[(x, y)], "?") if (x, y) in color else "." for x in range(W)))
 
