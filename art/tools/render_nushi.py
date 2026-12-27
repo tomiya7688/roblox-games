@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter
 import cloth_lib
 import render_mesh
 import render_preview as rp
-from build_nushi_mesh import ALPHA, COLOURS, PEARL
+from build_nushi_mesh import ALPHA, COLOURS
 
 
 def shade(color, material, pts, normals, view, lights):
@@ -32,15 +32,14 @@ def shade(color, material, pts, normals, view, lights):
         half /= np.linalg.norm(half, axis=-1, keepdims=True)
         spec = np.clip((normals * half).sum(-1), 0, 1)[..., None] ** 30
         return np.clip(base * (0.66 + 0.5 * lit) + 0.65 * spec, 0, 1)
-    pearl = np.allclose(color, PEARL, atol=1)
-    out = cloth_lib.cloth_shade(color, normals, view, rim=0.0, key=key)
-    if pearl:                                              # wider tone range so the folds read
-        lit = np.clip(normals @ key * 0.75 + 0.25, 0, 1)[..., None]
-        low, high = np.array([0.56, 0.60, 0.77]), np.array([1.01, 1.0, 0.99])
-        out = base * (low + (high - low) * lit)
-    edge = (1 - facing) ** (2.4 if pearl else 3.0)
-    rim = np.array((226, 214, 255) if pearl else (196, 168, 255)) / 255
-    return np.clip(out + edge * (0.75 if pearl else 0.55) * (rim - out), 0, 1)
+    w = float(np.clip((color[1] - 78) / (238 - 78), 0, 1))  # 1 = pearl body, 0 = violet mantle
+    lit = np.clip(normals @ key * 0.78 + 0.22, 0, 1)[..., None]
+    low = np.array([0.55, 0.55, 0.70]) + w * np.array([0.0, 0.03, 0.06])
+    high = np.array([1.14, 1.12, 1.10]) - w * np.array([0.13, 0.12, 0.11])
+    out = base * (low + (high - low) * lit)
+    edge = (1 - facing) ** 2.4
+    rim = (np.array((200, 176, 255)) * (1 - w) + np.array((226, 214, 255)) * w) / 255
+    return np.clip(out + edge * 0.75 * (rim - out), 0, 1)
 
 
 def outline_glow(img, data, azimuth, centre, extent):

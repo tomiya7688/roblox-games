@@ -22,36 +22,34 @@ CU, BOTTOM = 32.0, 62.0
 TOP, DOME_CY, R = 12.6, 27.0, 13.0
 DOME_S = 0.36
 DRIFT = 1.2
-N_TH = 60
-CAPE_A = np.radians(103)                 # half opening measured from the back
-CAPE_BACK, CAPE_KZ = 3.4, 0.70           # mantle pushed back and flattened front-to-back
-
+N_TH = 52
 # hem fades: many thin slices with tiny steps, so each reads as one smooth gradient
 VEILS = 10
 VEIL_EDGES = tuple(np.linspace(0.80, 1.0, VEILS + 1)[:-1])
 VEIL_ALPHA = {f"Veil{k}": round(0.007 * k, 3) for k in range(1, VEILS + 1)}
 CAPE_VEILS = 8
-CAPE_EDGES = tuple(np.linspace(0.76, 1.0, CAPE_VEILS + 1))
+GRADS = 22                               # shoulder gradient: the ghost's own pearl turns violet
+GRAD_END = 0.62
+CAPE_EDGES = tuple(np.linspace(0.80, 1.0, CAPE_VEILS + 1))
 ALPHA = {**VEIL_ALPHA, "GlintFlame": 0.38,
-         **{f"{n}Hem{k}": round(0.004 * k, 3) for n in ("Cape", "Lining")
-            for k in range(1, CAPE_VEILS + 1)}}
-
-
-def fade(start, end):
-    """Colour of each mantle hem slice, creeping from start towards end."""
-    return [tuple(int(round(a + (b - a) * k / CAPE_VEILS)) for a, b in zip(start, end))
-            for k in range(1, CAPE_VEILS + 1)]
-
+         **{f"CapeHem{k}": round(0.012 * k, 3) for k in range(1, CAPE_VEILS + 1)}}
 
 PEARL = (232, 238, 254)
+VIOLET, DEEP = (112, 78, 198), (142, 112, 224)
+
+
+def mix(a, b, k):
+    return tuple(int(round(x + (y - x) * k)) for x, y in zip(a, b))
+
+
 COLOURS = {
     "Body":       (PEARL, "Fabric"),
     **{name: (PEARL, "Fabric") for name in VEIL_ALPHA},
-    "Cape":       ((112, 76, 196), "Fabric"),
-    **{f"CapeHem{k}": (c, "Fabric") for k, c in enumerate(fade((112, 76, 196), (132, 98, 214)), 1)},
-    "Lining":     ((38, 30, 88), "Fabric"),
-    **{f"LiningHem{k}": (c, "Fabric") for k, c in enumerate(fade((38, 30, 88), (54, 44, 114)), 1)},
-    "Lapel":      ((140, 98, 226), "Fabric"),
+    **{f"Shoulder{k}": (mix(PEARL, VIOLET, smoothstep((k + 0.5) / GRADS) ** 0.9), "Fabric")
+       for k in range(GRADS)},
+    "Cape":       (VIOLET, "Fabric"),
+    **{f"CapeHem{k}": (mix(VIOLET, DEEP, k / CAPE_VEILS), "Fabric") for k in range(1, CAPE_VEILS + 1)},
+    "Lining":     ((46, 36, 104), "Fabric"),
     "Trim":       ((240, 188, 62), "Metal"),
     "Crown":      ((250, 196, 56), "Metal"),
     "CrownShade": ((184, 122, 36), "Metal"),
@@ -89,8 +87,11 @@ def profile(th, s):
     dome_v = DOME_CY - (DOME_CY - TOP) * np.clip(np.cos(phi), 0, 1) ** (2 / 2.15)
     v = np.where(s < DOME_S, dome_v, DOME_CY + (hem(th) - DOME_CY) * k)
     r = np.where(s < DOME_S, R * np.sin(phi) ** (2 / 2.15), side_radius(v))
-    r = r + soft_pleats(th, v, 20.0, 50.0, 8, 3.4, calm_v=42.0, calm=0.85)
+    under = smoothstep((deg(th) - 40) / 35.0) * smoothstep((v - cape_top(th)) / 6.0)  # hidden by mantle
+    plain = r
+    r = r + soft_pleats(th, v, 24.0, 52.0, 10, 4.0, calm_v=42.0, calm=0.85)
     r = r + soft_pleats(th + 0.37, v, 34.0, 56.0, 13, 0.8, calm_v=46.0, calm=1.0)
+    r = r - (r - plain) * under
     front = np.clip(np.cos(th), 0, 1) ** 0.5
     air = np.sin(np.clip((v - 30) / 24, 0, 1) * np.pi / 2) ** 1.6
     r = r + (1 - 0.8 * front) * air * (1.2 + 0.4 * np.sin(3 * th + 1))
@@ -159,113 +160,121 @@ def build_body(meshes):
 
 
 # ---------------------------------------------------------------- royal mantle
-def cape_point(a, t, inset=0.0):
-    """a: angle from the back (-CAPE_A..CAPE_A), t: 0 collar .. 1 hem."""
-    q = abs(a) / CAPE_A
-    top = np.interp(q, [0, .2, .42, .62, .73, .84, 1], [24, 22.5, 17, 11.5, 10.2, 12.5, 18.5])
-    bottom = 58.2 + 2.6 * abs(np.cos(3.5 * a * np.pi / 2 / CAPE_A + 0.0)) ** 0.7
-    v = top + (bottom - top) * t
-    r = np.interp(v, [8, 14, 22, 29, 36, 44, 52, 62], [25.5, 24.4, 22.2, 22.4, 23.6, 25.8, 28.4, 31.0])
-    low = smoothstep((v - 24) / 34)
-    fold = -np.cos(9 * a + 0.6 * np.sin(2 * a)) * 2.6 * low + 0.5 * np.cos(17 * a + 1) * low
-    r += fold
-    r -= inset
-    th = np.pi + a
-    x = -r * np.sin(th) * S
-    z = (-r * np.cos(th) * CAPE_KZ + CAPE_BACK + 1.5 * low) * S
-    return np.array([x, (BOTTOM - v) * S + LIFT, z])
+# The mantle is not a separate cloak: it is the ghost's own sheet, thickened from the shoulders down.
+HEM_DROP = 0.6
 
 
-def away_at(a):
-    """Horizontal outward direction of the mantle at angle a."""
-    th = np.pi + a
-    d = np.array([-np.sin(th), 0, -np.cos(th) / CAPE_KZ])
-    return d / np.linalg.norm(d)
+def deg(th):
+    return np.degrees(np.abs((th + np.pi) % (2 * np.pi) - np.pi))
 
 
-def flat_star(mesh, a, t, size):
-    """Four-point star draped on the outside of the mantle (size in art px)."""
-    r = np.interp(cape_point(a, t)[1], [LIFT, LIFT + 20 * S, LIFT + 40 * S], [28.0, 23.0, 23.0])
-    out = away_at(a)
+def cape_top(th):
+    """Row where the violet begins: at the chest clasp in front, on the nape behind."""
+    return np.interp(deg(th), [0, 12, 30, 50, 75, 110, 180], [43.5, 42.8, 40.2, 37.0, 33.0, 30.5, 29.5])
+
+
+def opening(v):
+    """Half angle (deg) of the front opening below the clasp."""
+    return np.interp(v, [43.5, 46, 52, 58, 64], [7, 16, 36, 48, 56])
+
+
+def cape_coords(a, t):
+    """a: -1..1 around the back between the two front edges, t: 0 shoulders .. 1 hem."""
+    th = np.pi + a * np.radians(172)
+    for _ in range(12):
+        v = cape_top(th) + (hem(th) + HEM_DROP - cape_top(th)) * t
+        th = 0.5 * th + 0.5 * (np.pi + a * (np.pi - np.radians(opening(v))))
+    v = cape_top(th) + (hem(th) + HEM_DROP - cape_top(th)) * t
+    return th, v
+
+
+def cape_offset(th, v):
+    """How far (art px) the mantle stands off the body: nothing at the shoulders, fluffy at the hem."""
+    k = np.clip((v - 33) / 27.0, 0, 1.1)
+    edge = smoothstep((deg(th) - opening(v)) / 60.0)          # hug the body along the front edges
+    side = 0.45 + 0.55 * np.abs(np.sin(th))
+    flare = 9.0 * k ** 1.55 * side * (0.2 + 0.8 * edge)
+    ripple = 2.2 * (np.sqrt(np.cos(3.5 * th + 0.25 * np.sin(2 * th)) ** 2 + 0.05) - 0.65)  # round ridges
+    folds = 3.6 * smoothstep((v - 33) / 19.0) * ripple * (0.12 + 0.88 * edge)
+    root = smoothstep((v - cape_top(th)) / 8.0)               # clear of the body's own pleats
+    return np.maximum(0.45 + 0.9 * root + flare + folds, 0.45 + 0.85 * root)
+
+
+def cape_point(th, v, extra=0.0):
+    r = profile(th, s_of(th, min(v, hem(th))))[0] + cape_offset(th, v) + extra
+    drift = DRIFT * smoothstep((v - 34) / 28) ** 1.5
+    drift += 2.6 * smoothstep((v - 36) / 24) * np.clip(-np.cos(th), 0, 1)     # soft trailing back
+    r_z = r * (1 - 0.08 * np.cos(th) ** 2) * (1 - 0.08 * np.clip(-np.cos(th), 0, 1))
+    return np.array([-r * np.sin(th) * S, (BOTTOM - v) * S + LIFT, (-r_z * np.cos(th) + drift) * S])
+
+
+def cape_normal(th, v, extra=0.0):
+    e = 0.02
+    dv = cape_point(th, v + e, extra) - cape_point(th, v - e, extra)
+    dt = cape_point(th + e, v, extra) - cape_point(th - e, v, extra)
+    n = np.cross(dt, dv)
+    n /= np.linalg.norm(n)
+    out = np.array([-np.sin(th), 0.0, -np.cos(th)])
+    return n if n @ out >= 0 else -n
+
+
+def flat_star(mesh, th, v, size):
+    """Four-point star lying on the mantle (size in art px)."""
+    rad = profile(th, s_of(th, v))[0] + cape_offset(th, v)
 
     def on(dx, dv):
-        height = cape_point(a, t)[1]
-        aa = a + dx / r
-        lo, hi = 0.0, 1.0
-        for _ in range(25):                                # same height on the new angle
-            m = (lo + hi) / 2
-            lo, hi = (m, hi) if cape_point(aa, m)[1] > height - dv * S else (lo, m)
-        return cape_point(aa, lo, -0.35)
+        return cape_point(th + dx / rad, v - dv, 0.4)
 
+    out = cape_normal(th, v)
     ring = [on(size * q * np.cos(w), size * q * np.sin(w) * 1.25)
             for w, q in zip(np.linspace(0, 2 * np.pi, 8, endpoint=False), [1.3, .32] * 4)]
-    hub = on(0, 0) + out * 0.1 * S
+    hub = on(0, 0) + out * 0.15 * S
     for i in range(8):
         facet(mesh, (hub, ring[i], ring[(i + 1) % 8]), out)
 
 
-def open_strip_parts(meshes, names, grid, facing):
-    """open_strip split by row into several parts; normals come from the whole sheet (no seams)."""
-    n = np.cross(np.gradient(grid, axis=1), np.gradient(grid, axis=0))
-    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
-    n *= np.where((n * facing).sum(-1) < 0, -1, 1)[..., None]
-    for k, name in enumerate(names):
+def build_cape(meshes):
+    angles = np.linspace(-1, 1, 39)
+    ts = np.r_[np.linspace(0, GRAD_END, GRADS + 1), np.linspace(GRAD_END, CAPE_EDGES[0], 4)[1:-1], CAPE_EDGES]
+    names = ([f"Shoulder{k}" for k in range(GRADS)] + ["Cape"] * (len(ts) - GRADS - 1 - CAPE_VEILS)
+             + [f"CapeHem{k}" for k in range(1, CAPE_VEILS + 1)])
+    co = [[cape_coords(a, t) for a in angles] for t in ts]
+    pts = [[cape_point(*c) for c in row] for row in co]
+    nrm = [[cape_normal(*c) for c in row] for row in co]
+    for j, name in enumerate(names):
         m = mesh_of(meshes, name)
-        a, b = ([m.vert(p, q) for p, q in zip(grid[r], n[r])] for r in (k, k + 1))
-        for i in range(len(a) - 1):
+        a, b = ([m.vert(p, n) for p, n in zip(pts[r], nrm[r])] for r in (j, j + 1))
+        for i in range(len(angles) - 1):
             m.tri(a[i], a[i + 1], b[i + 1])
             m.tri(a[i], b[i + 1], b[i])
 
+    # inside of the fluffy hem, so it is not hollow seen from low down
+    inner = np.array([[cape_point(*cape_coords(a, t), -0.6) for a in angles[::2]] for t in (0.66, 0.82, 0.97)])
+    away = inner * [1.0, 0, 1.0]
+    open_strip(mesh_of(meshes, "Lining"), inner, -away)
 
-def build_cape(meshes):
-    angles = np.linspace(-CAPE_A, CAPE_A, 33)
-    ts = np.r_[np.linspace(0, CAPE_EDGES[0], 9)[:-1], CAPE_EDGES]
-    wave = 0.035 * np.cos(9 * angles + 0.6 * np.sin(2 * angles) + 1.2)
-    rows = [t + wave * np.sin(np.pi * t) ** 0.5 * (t > 0.6) * (t < 1) for t in ts]
-    out = np.array([[cape_point(a, t) for a, t in zip(angles, row)] for row in rows])
-    inner = np.array([[cape_point(a, t, 0.9) for a, t in zip(angles, row)] for row in rows])
-    away = out - np.array([0.0, 0.0, CAPE_BACK * S])
-    away[..., 1] = 0
-    away /= np.linalg.norm(away, axis=-1, keepdims=True)
-    first = len(ts) - len(CAPE_EDGES)                    # row where the fade starts
-    for base, grid, facing in (("Cape", out, away), ("Lining", inner, -away)):
-        open_strip_parts(meshes, [base] * first + [f"{base}Hem{k}" for k in range(1, CAPE_VEILS + 1)],
-                         grid, facing)
-
-    # broad violet lapels turned out from the front edges, framing the night-blue lining
     for side in (-1, 1):
-        path = ([(q, 0.0) for q in np.linspace(0.73, 0.96, 4)]           # from the collar peak,
-                + [(1.0, t) for t in np.linspace(0.0, 0.93, 13)])        # down the front edge
-        edge = np.array([cape_point(side * CAPE_A * q, t, 0.3) for q, t in path])
-        u = np.linspace(0, 1, len(edge))
-        width = 5.0 * np.sin(np.pi * np.clip(u * 0.86 + 0.02, 0, 1)) ** 0.8 * np.minimum(1, (1.02 - u) * 4)
-        out_x = np.sign(edge[-1, 0])                                     # outward, seen from the front
-        rows = [edge + np.stack([out_x * width * k, 0.3 * width * k * (u < 0.4),
-                                 np.full(len(u), -1.4 * np.sin(np.pi * k) + 0.8 * k)], 1) * S
-                for k in (0.0, 0.5, 1.0)]
-        grid = np.array(rows)
-        front = np.tile([0.0, 0.0, -1.0], (3, len(u), 1))
-        open_strip(mesh_of(meshes, "Lapel"), grid, front)
-        open_strip(mesh_of(meshes, "Lapel"), grid + [0, 0, 0.5 * S], -front)
-        tube(mesh_of(meshes, "Trim"), grid[-1], 0.5 * S, 4)
+        # night-blue lining turned out along the front edges, piped in gold
+        ts2 = np.linspace(0.04, 0.985, 22)
+        edge = [cape_coords(side, t) for t in ts2]
+        width = 11.0 * smoothstep((ts2 - 0.04) / 0.6)
+        grid = np.array([[cape_point(th + side * np.radians(w * k), min(v, hem(th + side * np.radians(w * k)) - 0.4), 1.0 + 0.5 * np.sin(np.pi * k))
+                          for (th, v), w in zip(edge, width)] for k in (0.0, 0.33, 0.67, 1.0)])
+        normals = np.array([cape_normal(th, v) for th, v in edge])
+        open_strip(mesh_of(meshes, "Lining"), grid, normals)
+        tube(mesh_of(meshes, "Trim"), grid[0], 0.6 * S, 4)
+        for t, size in ((.5, .8), (.68, 1.1), (.86, .7)):
+            th, v = cape_coords(side, t)
+            w = 11.0 * smoothstep((t - 0.04) / 0.6)
+            star(mesh_of(meshes, "GlintSpark"), cape_point(th + side * np.radians(w * 0.5), v, 1.7), size * S)
+
+    hemline = [cape_point(*cape_coords(a, 0.965), 0.6) for a in np.linspace(-1, 1, 49)]
+    tube(mesh_of(meshes, "Trim"), np.array(hemline), 0.65 * S, 4)
 
     # royal crest on the back: flat gold stars lying on the cloth
-    for a, t, size in ((0, .42, 3.0), (-.70, .34, 1.2), (.70, .34, 1.2), (-.09, .64, 0.9),
-                       (.09, .64, 0.9), (0, .73, 1.2)):
-        flat_star(mesh_of(meshes, "GlintSpark"), a, t, size)
-
-    # gold piping: up one front edge, along the collar rim, down the other
-    path = ([cape_point(-CAPE_A, t, 0.45) for t in np.linspace(0.93, 0, 16)]
-            + [cape_point(a, 0, 0.45) for a in np.linspace(-CAPE_A, CAPE_A, 31)[1:-1]]
-            + [cape_point(CAPE_A, t, 0.45) for t in np.linspace(0, 0.93, 16)])
-    tube(mesh_of(meshes, "Trim"), np.array(path), 0.75 * S, 4)
-
-    # a few stars woven into the lining
-    for side, t, q, size in ((-1, .30, .88, 1.1), (-1, .62, .80, .8), (-1, .78, .93, .6),
-                             (1, .42, .84, .9), (1, .70, .90, 1.2), (1, .20, .91, .6)):
-        a = side * q * CAPE_A
-        c = cape_point(a, t, 3.0)
-        star(mesh_of(meshes, "GlintSpark"), c, size * S)
+    for d, v, size in ((180, 43, 3.0), (145, 41, 1.2), (215, 41, 1.2), (170, 50, 0.9),
+                       (190, 50, 0.9), (180, 53.5, 1.2), (112, 49, 1.0), (248, 49, 1.0)):
+        flat_star(mesh_of(meshes, "GlintSpark"), np.radians(d), v, size)
 
 
 def tube(mesh, path, radius, sides):
@@ -339,12 +348,39 @@ def crown_top(th):
     return 11.0 - tall * max(0.0, 1 - d) ** 1.25
 
 
+CROWN_SCALE, CROWN_TILT = 0.92, np.radians(12)
+CROWN_HOME = np.array([-1.6 * S, (BOTTOM - 11.6) * S + LIFT, 0.3 * S])     # floating, a touch off centre
+
+
+def crown_turn():
+    c, s = np.cos(CROWN_TILT), np.sin(CROWN_TILT)
+    roll = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+    c2, s2 = np.cos(np.radians(-7)), np.sin(np.radians(-7))                   # tip back a little
+    return roll @ np.array([[1.0, 0, 0], [0, c2, -s2], [0, s2, c2]])
+
+
 def crown_point(th, v, grow=0.0):
     r = np.interp(v, [3, 11, CROWN_BASE], [12.4, 11.3, 9.9]) + grow
     return np.array([-r * np.sin(th) * S, (BOTTOM - v) * S + LIFT, -r * np.cos(th) * 0.93 * S])
 
 
 def build_crown(meshes):
+    crown = {}
+    build_crown_upright(crown)
+    turn = crown_turn()
+    base = np.array([0, (BOTTOM - CROWN_BASE) * S + LIFT, 0])
+    for name, m in crown.items():
+        m.v = [CROWN_HOME + CROWN_SCALE * (turn @ (p - base)) for p in m.v]
+        m.n = [turn @ n for n in m.n]
+        dst = mesh_of(meshes, name)
+        for tri in m.f:
+            dst.tri(*[dst.vert(m.v[i], m.n[i]) for i in tri])
+    for dx, v, size in ((-10.5, 12.5, 1.0), (8.5, 14.0, 0.8), (0.5, 13.4, 0.6), (10.5, 8.0, 0.6)):
+        star(mesh_of(meshes, "GlintSpark"),
+             np.array([-dx * S, (BOTTOM - v) * S + LIFT, -8 * S]), size * S)
+
+
+def build_crown_upright(meshes):
     ths = np.linspace(-np.pi, np.pi, 49)[:-1]
     gold, shade = mesh_of(meshes, "Crown"), mesh_of(meshes, "CrownShade")
     for mesh, grow, sign in ((gold, 0.0, 1), (shade, -0.8, -1)):
@@ -438,7 +474,7 @@ def flame(meshes, u, v, rad, z, lean):
         mesh = mesh_of(meshes, name)
         heights = np.array([-1, -0.75, -0.2, 0.45, 1.1, 1.75, 2.35])
         radii = np.array([0.02, 0.65, 0.98, 0.86, 0.5, 0.23, 0.01])
-        ring = np.linspace(0, 2 * np.pi, 8 if name == "GlintFlame" else 6, endpoint=False)
+        ring = np.linspace(0, 2 * np.pi, 7 if name == "GlintFlame" else 5, endpoint=False)
         grid = []
         for h, w in zip(heights, radii):
             bend = lean * 0.75 * max(h, 0) ** 2 / 4 - lean * 0.2 * max(h - 1.5, 0)
@@ -517,6 +553,12 @@ rim.FillColor, rim.FillTransparency = Color3.fromRGB(220, 208, 255), 0.95
 rim.OutlineColor, rim.OutlineTransparency = Color3.fromRGB(212, 190, 255), 0.2
 rim.DepthMode = Enum.HighlightDepthMode.Occluded
 rim.Parent = model
+-- the crown floats above the head: give it its own warm glow
+local halo = Instance.new("Attachment")
+halo.Name, halo.Parent = "CrownGlow", root
+halo.WorldPosition = root.CFrame:PointToWorldSpace(Vector3.new(0, 4.4, 0))
+local warm = Instance.new("PointLight")
+warm.Color, warm.Range, warm.Brightness, warm.Parent = Color3.fromRGB(255, 214, 120), 4, 2.5, halo
 -- soft light and rising golden motes (legendary)
 local glow = Instance.new("PointLight")
 glow.Color, glow.Range, glow.Brightness, glow.Parent = Color3.fromRGB(176, 150, 255), 14, 1.2, root
