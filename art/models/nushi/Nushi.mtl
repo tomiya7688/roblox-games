@@ -17,35 +17,63 @@ Kd 0.9098 0.9333 0.9961
 Ka 0 0 0
 Ks 0 0 0
 illum 1
-d 0.98
+d 0.99
 
 newmtl Veil3
 Kd 0.9098 0.9333 0.9961
 Ka 0 0 0
 Ks 0 0 0
 illum 1
-d 0.97
+d 0.98
 
 newmtl Veil4
 Kd 0.9098 0.9333 0.9961
 Ka 0 0 0
 Ks 0 0 0
 illum 1
-d 0.96
+d 0.97
 
 newmtl Veil5
 Kd 0.9098 0.9333 0.9961
 Ka 0 0 0
 Ks 0 0 0
 illum 1
-d 0.95
+d 0.96
 
 newmtl Veil6
 Kd 0.9098 0.9333 0.9961
 Ka 0 0 0
 Ks 0 0 0
 illum 1
+d 0.96
+
+newmtl Veil7
+Kd 0.9098 0.9333 0.9961
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.95
+
+newmtl Veil8
+Kd 0.9098 0.9333 0.9961
+Ka 0 0 0
+Ks 0 0 0
+illum 1
 d 0.94
+
+newmtl Veil9
+Kd 0.9098 0.9333 0.9961
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.94
+
+newmtl Veil10
+Kd 0.9098 0.9333 0.9961
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.93
 
 newmtl Cape
 Kd 0.4392 0.2980 0.7686
@@ -55,18 +83,60 @@ illum 1
 d 1.00
 
 newmtl CapeHem1
-Kd 0.4627 0.3216 0.7922
+Kd 0.4471 0.3098 0.7765
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 1.00
+
+newmtl CapeHem2
+Kd 0.4588 0.3216 0.7843
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.99
+
+newmtl CapeHem3
+Kd 0.4706 0.3294 0.7961
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.99
+
+newmtl CapeHem4
+Kd 0.4784 0.3412 0.8039
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.98
+
+newmtl CapeHem5
+Kd 0.4863 0.3529 0.8118
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.98
+
+newmtl CapeHem6
+Kd 0.4980 0.3608 0.8235
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.98
+
+newmtl CapeHem7
+Kd 0.5098 0.3725 0.8314
 Ka 0 0 0
 Ks 0 0 0
 illum 1
 d 0.97
 
-newmtl CapeHem2
-Kd 0.5098 0.3765 0.8314
+newmtl CapeHem8
+Kd 0.5176 0.3843 0.8392
 Ka 0 0 0
 Ks 0 0 0
 illum 1
-d 0.92
+d 0.97
 
 newmtl Lining
 Kd 0.1490 0.1176 0.3451
@@ -76,18 +146,60 @@ illum 1
 d 1.00
 
 newmtl LiningHem1
-Kd 0.1647 0.1333 0.3765
+Kd 0.1569 0.1255 0.3569
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 1.00
+
+newmtl LiningHem2
+Kd 0.1647 0.1333 0.3686
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.99
+
+newmtl LiningHem3
+Kd 0.1725 0.1373 0.3843
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.99
+
+newmtl LiningHem4
+Kd 0.1804 0.1451 0.3961
 Ka 0 0 0
 Ks 0 0 0
 illum 1
 d 0.98
 
-newmtl LiningHem2
-Kd 0.2039 0.1686 0.4392
+newmtl LiningHem5
+Kd 0.1882 0.1529 0.4078
 Ka 0 0 0
 Ks 0 0 0
 illum 1
-d 0.94
+d 0.98
+
+newmtl LiningHem6
+Kd 0.1961 0.1569 0.4235
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.98
+
+newmtl LiningHem7
+Kd 0.2039 0.1647 0.4353
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.97
+
+newmtl LiningHem8
+Kd 0.2118 0.1725 0.4471
+Ka 0 0 0
+Ks 0 0 0
+illum 1
+d 0.97
 
 newmtl Lapel
 Kd 0.5490 0.3843 0.8863

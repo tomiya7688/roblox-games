@@ -9,7 +9,7 @@ import sys
 
 sys.dont_write_bytecode = True
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 import cloth_lib
 import render_mesh
@@ -34,9 +34,30 @@ def shade(color, material, pts, normals, view, lights):
         return np.clip(base * (0.66 + 0.5 * lit) + 0.65 * spec, 0, 1)
     pearl = np.allclose(color, PEARL, atol=1)
     out = cloth_lib.cloth_shade(color, normals, view, rim=0.0, key=key)
+    if pearl:                                              # wider tone range so the folds read
+        lit = np.clip(normals @ key * 0.75 + 0.25, 0, 1)[..., None]
+        low, high = np.array([0.56, 0.60, 0.77]), np.array([1.01, 1.0, 0.99])
+        out = base * (low + (high - low) * lit)
     edge = (1 - facing) ** (2.4 if pearl else 3.0)
     rim = np.array((226, 214, 255) if pearl else (196, 168, 255)) / 255
     return np.clip(out + edge * (0.75 if pearl else 0.55) * (rim - out), 0, 1)
+
+
+def outline_glow(img, data, azimuth, centre, extent):
+    """Soft violet rim around the silhouette, standing in for the model's Highlight outline."""
+    solid = {k: g for k, g in data[2].items() if not k.startswith("Glint")}
+    keep = rp.shade
+    rp.shade = lambda colour, material, pts, normals, view, lights: (
+        np.zeros(normals.shape) if material == "Plastic" else np.ones(normals.shape))
+    bg = rp.BG_TOP, rp.BG_BOT
+    rp.BG_TOP = rp.BG_BOT = np.zeros(3)
+    white = render_mesh.render((data[0], data[1], solid, data[3]), azimuth, centre, extent)
+    rp.shade, (rp.BG_TOP, rp.BG_BOT) = keep, bg
+    mask = white.convert("L").point(lambda x: 255 if x > 128 else 0)
+    cover = np.array(mask, float) / 255
+    halo = np.clip(np.array(mask.filter(ImageFilter.GaussianBlur(5)), float) / 255 * 1.8, 0, 1) * (1 - cover)
+    a = np.array(img, float)
+    return Image.fromarray((a + halo[..., None] * 0.55 * (np.array((212, 190, 255)) - a)).astype(np.uint8))
 
 
 def main():
@@ -55,6 +76,7 @@ def main():
     sheet = Image.new("RGB", (w * len(views), h))
     for i, (label, az) in enumerate(views):
         im = cloth_lib.render_veiled(render_mesh.render, data, az, centre, extent, ALPHA)
+        im = outline_glow(im, data, az, centre, extent)
         ImageDraw.Draw(im).text((12, 10), label, fill=(170, 180, 210))
         sheet.paste(im, (w * i, 0))
     out = a.out or os.path.join(os.path.dirname(os.path.abspath(a.model)), "preview.png")
