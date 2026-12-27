@@ -24,17 +24,17 @@ DOME_S = 0.36
 DRIFT = 1.2
 N_TH = 52
 # hem fades: many thin slices with tiny steps, so each reads as one smooth gradient
-VEILS = 10
+VEILS = 8
 VEIL_EDGES = tuple(np.linspace(0.80, 1.0, VEILS + 1)[:-1])
 VEIL_ALPHA = {f"Veil{k}": round(0.007 * k, 3) for k in range(1, VEILS + 1)}
 CAPE_VEILS = 8
-GRADS = 22                               # shoulder gradient: the ghost's own pearl turns violet
-GRAD_END = 0.62
+GRADS = 24                               # shoulder gradient: the ghost's own pearl turns violet
 CAPE_EDGES = tuple(np.linspace(0.80, 1.0, CAPE_VEILS + 1))
 ALPHA = {**VEIL_ALPHA, "GlintFlame": 0.38,
          **{f"CapeHem{k}": round(0.012 * k, 3) for k in range(1, CAPE_VEILS + 1)}}
 
 PEARL = (232, 238, 254)
+LAVENDER = (184, 168, 238)
 VIOLET, DEEP = (112, 78, 198), (142, 112, 224)
 
 
@@ -42,11 +42,15 @@ def mix(a, b, k):
     return tuple(int(round(x + (y - x) * k)) for x, y in zip(a, b))
 
 
+def ramp(k):
+    """Pearl -> lavender -> violet as one smooth curve."""
+    return mix(mix(PEARL, LAVENDER, k), mix(LAVENDER, VIOLET, k), k)
+
+
 COLOURS = {
     "Body":       (PEARL, "Fabric"),
     **{name: (PEARL, "Fabric") for name in VEIL_ALPHA},
-    **{f"Shoulder{k}": (mix(PEARL, VIOLET, smoothstep((k + 0.5) / GRADS) ** 0.9), "Fabric")
-       for k in range(GRADS)},
+    **{f"Shoulder{k}": (ramp(k / GRADS), "Fabric") for k in range(GRADS)},
     "Cape":       (VIOLET, "Fabric"),
     **{f"CapeHem{k}": (mix(VIOLET, DEEP, k / CAPE_VEILS), "Fabric") for k in range(1, CAPE_VEILS + 1)},
     "Lining":     ((46, 36, 104), "Fabric"),
@@ -188,6 +192,21 @@ def cape_coords(a, t):
     return th, v
 
 
+def blend_rows(a):
+    """Mantle rows (t) of one column. The colour steps are iso-lines of a wide, uneven fade that
+    runs further up or down with the folds, so pearl melts into violet with no seam."""
+    th = cape_coords(a, 0.4)[0]
+    fold = np.cos(3.5 * th + 0.25 * np.sin(2 * th)) ** 2 - 0.5          # ridges stay pale longer
+    wisp = 0.6 * np.sin(6 * th + 1.3) + 0.4 * np.sin(11 * th + 0.4)
+    t0 = 0.14 + 0.15 * fold + 0.08 * wisp
+    t1 = 0.69 + 0.15 * fold - 0.07 * wisp + 0.03 * np.sin(5 * th)
+    k = np.linspace(0, 1, GRADS + 1)
+    x = 0.5 - np.sin(np.arcsin(1 - 2 * k) / 3)                          # inverse smoothstep
+    x = 0.5 * x + 0.5 * k                                               # softer tails
+    return np.r_[np.linspace(0, t0, 4)[:-1], t0 + (t1 - t0) * x,
+                 np.linspace(t1, CAPE_EDGES[0], 4)[1:-1], CAPE_EDGES]
+
+
 def cape_offset(th, v):
     """How far (art px) the mantle stands off the body: nothing at the shoulders, fluffy at the hem."""
     k = np.clip((v - 33) / 27.0, 0, 1.1)
@@ -197,7 +216,7 @@ def cape_offset(th, v):
     ripple = 2.2 * (np.sqrt(np.cos(3.5 * th + 0.25 * np.sin(2 * th)) ** 2 + 0.05) - 0.65)  # round ridges
     folds = 3.6 * smoothstep((v - 33) / 19.0) * ripple * (0.12 + 0.88 * edge)
     root = smoothstep((v - cape_top(th)) / 8.0)               # clear of the body's own pleats
-    return np.maximum(0.45 + 0.9 * root + flare + folds, 0.45 + 0.85 * root)
+    return np.maximum(0.25 + 1.1 * root + flare + folds, 0.25 + 1.05 * root)
 
 
 def cape_point(th, v, extra=0.0):
@@ -218,6 +237,13 @@ def cape_normal(th, v, extra=0.0):
     return n if n @ out >= 0 else -n
 
 
+def seam_normal(th, v):
+    """Shade the top of the mantle like the body under it, easing into the mantle's own folds."""
+    k = smoothstep((v - cape_top(th)) / 11.0)
+    n = (1 - k) * surface_normal(th, s_of(th, min(v, hem(th)))) + k * cape_normal(th, v)
+    return n / np.linalg.norm(n)
+
+
 def flat_star(mesh, th, v, size):
     """Four-point star lying on the mantle (size in art px)."""
     rad = profile(th, s_of(th, v))[0] + cape_offset(th, v)
@@ -234,13 +260,14 @@ def flat_star(mesh, th, v, size):
 
 
 def build_cape(meshes):
-    angles = np.linspace(-1, 1, 39)
-    ts = np.r_[np.linspace(0, GRAD_END, GRADS + 1), np.linspace(GRAD_END, CAPE_EDGES[0], 4)[1:-1], CAPE_EDGES]
-    names = ([f"Shoulder{k}" for k in range(GRADS)] + ["Cape"] * (len(ts) - GRADS - 1 - CAPE_VEILS)
-             + [f"CapeHem{k}" for k in range(1, CAPE_VEILS + 1)])
-    co = [[cape_coords(a, t) for a in angles] for t in ts]
+    angles = np.linspace(-1, 1, 37)
+    cols = [blend_rows(a) for a in angles]
+    ts = np.array(cols).T
+    names = (["Shoulder0"] * 3 + [f"Shoulder{k}" for k in range(GRADS)]
+             + ["Cape"] * (len(ts) - 4 - GRADS - CAPE_VEILS) + [f"CapeHem{k}" for k in range(1, CAPE_VEILS + 1)])
+    co = [[cape_coords(a, t) for a, t in zip(angles, row)] for row in ts]
     pts = [[cape_point(*c) for c in row] for row in co]
-    nrm = [[cape_normal(*c) for c in row] for row in co]
+    nrm = [[seam_normal(*c) for c in row] for row in co]
     for j, name in enumerate(names):
         m = mesh_of(meshes, name)
         a, b = ([m.vert(p, n) for p, n in zip(pts[r], nrm[r])] for r in (j, j + 1))
@@ -268,7 +295,7 @@ def build_cape(meshes):
             w = 11.0 * smoothstep((t - 0.04) / 0.6)
             star(mesh_of(meshes, "GlintSpark"), cape_point(th + side * np.radians(w * 0.5), v, 1.7), size * S)
 
-    hemline = [cape_point(*cape_coords(a, 0.965), 0.6) for a in np.linspace(-1, 1, 49)]
+    hemline = [cape_point(*cape_coords(a, 0.965), 0.6) for a in np.linspace(-1, 1, 45)]
     tube(mesh_of(meshes, "Trim"), np.array(hemline), 0.65 * S, 4)
 
     # royal crest on the back: flat gold stars lying on the cloth
