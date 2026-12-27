@@ -97,34 +97,36 @@ while q:
 # ---- scarf: a soft band wrapping under the dome, with a tail hanging on the right ----
 def scarf_top(px):
     dx = px - CX
-    return 23.0 - 0.045 * dx * dx        # centre lower than the edges (wrap seen from slightly above)
+    return 22.0 + 0.05 * dx * dx         # short neck wrap: centre higher, ends dip a little
 
+# short neck band only (x 16..31), so it never runs across the whole body like a belt
 SCARF = set()
-for x in range(W):
+for x in range(16, 32):
     for y in range(H):
         p = (x, y)
         if p not in MASK or p in BOUNDARY:
             continue
         top = scarf_top(x + 0.5)
-        if top <= y + 0.5 < top + 4.0:
+        if top <= y + 0.5 < top + 3.0:
             SCARF.add(p)
 
-# tail: hangs from the right side of the band, gently swaying, rounded end
+# short front drape: a 2px tail hanging from the band, slightly right of centre, gently swaying
 TAIL = set()
-for yy in range(24, 33):
-    sway = 0.6 * math.sin((yy - 24) * 0.55)
-    for xx in range(30, 33):
-        cx = 31.0 + sway
-        if abs(xx + 0.5 - cx) <= 1.45 and (xx, yy) in MASK and (xx, yy) not in BOUNDARY:
-            if yy <= 31 or abs(xx + 0.5 - cx) <= 1.0:
-                TAIL.add((xx, yy))
+for yy in range(25, 30):
+    sway = 0.5 * math.sin((yy - 25) * 0.6)
+    for xx in range(26, 30):
+        cx = 28.0 + sway
+        if abs(xx + 0.5 - cx) <= 1.2 and (xx, yy) in MASK and (xx, yy) not in BOUNDARY:
+            TAIL.add((xx, yy))
 SCARF |= TAIL
 
 # ---- face ---------------------------------------------------------------
-EYES = {(18, 14), (18, 15), (29, 14), (29, 15)}
-EYE_GLINT = {(18, 14), (29, 14)}           # bright top pixel for a little shine (drawn first, eyes overwrite below)
-MOUTH = {(23, 18), (24, 18), (23, 19), (24, 19)}   # small soft "o"
-BLUSH_PIX = {(14, 18), (15, 18), (33, 18), (34, 18)}
+# close-set, half-lidded dull eyes: flat 2px lid lines (level, no slant, so not angry or sad)
+EYES = {(20, 15), (21, 15), (26, 15), (27, 15)}
+EYE_GLINT = set()                          # no shine: the look stays blank and dopey
+MOUTH = {(23, 17), (24, 17), (23, 18), (24, 18)}   # small open "o", right under the eyes
+BLUSH_PIX = {(17, 16), (18, 16), (17, 17), (18, 17),
+             (29, 16), (30, 16), (29, 17), (30, 17)}   # just outside and below the eyes
 
 # ---- colour per pixel ----------------------------------------------------
 def light(x, y):
@@ -164,10 +166,10 @@ for p in SCARF:
     x, y = p
     c = SC
     if p in TAIL:
-        c = SC_D if x >= 31 else SC_L
-    elif y + 0.5 < scarf_top(x + 0.5) + 1.2:
+        c = SC_D if x >= 28 else SC_L
+    elif y + 0.5 < scarf_top(x + 0.5) + 1.0:
         c = SC_L                       # lit top edge of the wrap
-    elif y + 0.5 >= scarf_top(x + 0.5) + 3.0:
+    elif y + 0.5 >= scarf_top(x + 0.5) + 2.0:
         c = SC_D                       # shadowed underside
     color[p] = c
 
