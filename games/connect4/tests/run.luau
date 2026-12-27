@@ -10,6 +10,7 @@ require("./items.spec")
 require("./view.spec")
 require("./validate.spec")
 require("./fuzz.spec")
+require("./ai.spec")
 require("./sim.spec")
 require("./legality.spec")
 
