@@ -116,14 +116,19 @@ for x in range(12, 37):
         elif abs(dx) <= COLLAR_HALF_W and ((abs(dx) - (COLLAR_HALF_W - 0.9)) / 0.9) ** 2 + (dy / COLLAR_HALF) ** 2 <= 1.0:
             SCARF.add(p)           # rounded end caps
 
-# hanging end on the right: 4 px wide, gently swaying, tapering into a fringe at the bottom
+# hanging end on the right: 4 px wide at the top, widening to 5 px lower down,
+# gently swaying and curving slightly outward, ending in a fringe at the bottom
 def tail_cx(y):
-    return 30.6 + 0.6 * math.sin((y - 24) * 0.45)
+    t = (y - 23) / 11.0
+    return 30.5 + 0.6 * math.sin((y - 24) * 0.45) + 0.5 * t * t
+
+def tail_w(y):
+    return 4 if y < 27 else 5
 
 TAIL = {}                      # pixel -> column index inside the tail (0 = left edge)
 for y in range(23, 34):
     base = int(round(tail_cx(y))) - 2
-    for i in range(4):
+    for i in range(tail_w(y)):
         p = (base + i, y)
         if p in MASK and p not in BOUNDARY:
             TAIL[p] = i
@@ -133,11 +138,11 @@ TAIL_OVER = {(35, y) for y in range(27, 31) if (35, y) in BOUNDARY}
 SCARF |= TAIL_OVER
 # fringe: alternating strands under the end
 FRINGE = set()
-for y in (34, 35):
+for y, phase in ((34, 0), (35, 1), (36, 0)):   # zigzag strands, staggered row to row
     base = int(round(tail_cx(y))) - 2
-    for i in range(4):
+    for i in range(5):
         p = (base + i, y)
-        if (p[0] + y) % 2 == 0 and p in MASK and p not in BOUNDARY:
+        if (i + phase) % 2 == 0 and p in MASK and p not in BOUNDARY:
             FRINGE.add(p)
 SCARF |= FRINGE
 
@@ -189,7 +194,8 @@ for p in SCARF:
     dx = x + 0.5 - CX
     dy = y + 0.5 - collar_mid(dx)
     if p in TAIL:
-        c = (SC_L, SC, SC, SC_D)[TAIL[p]]
+        i = TAIL[p]
+        c = SC_L if i == 0 else (SC_D if i == tail_w(y) - 1 else SC)
         if (y - 23) % 4 == 3 and y < 33:
             c = SC_D               # fold crease across the end
     elif p in TAIL_OVER or p in FRINGE:
