@@ -1,6 +1,10 @@
 -- 全アイテムの定義と初期デッキ。items/ にファイルを足したら、files に1行足す。
 local files = {
 	require("./items/Base"),
+	require("./items/Place"),
+	require("./items/Control"),
+	require("./items/Cards"),
+	require("./items/Motion"),
 }
 
 local Items = {}
