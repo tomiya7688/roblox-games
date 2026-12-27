@@ -82,6 +82,7 @@ local function compile(def: any, index: number): any
 	end
 
 	local runs, whens, trial, sure, loops = {}, {}, false, false, false
+	local random = false -- 盤の変わり方が乱数で決まるか
 	for i, effect in def.effects do
 		local op = Effects.ops[effect.op]
 		local p = withDefaults(effect)
@@ -89,6 +90,7 @@ local function compile(def: any, index: number): any
 		runs[i] = op.build(p, ctx)
 		whens[i] = if effect.when then Effects.condition(effect.when) else false
 		loops = loops or op.loops == true
+		random = random or effect.op == "rain" or effect.op == "shuffle" or (op.params.random ~= nil and p.random ~= false)
 		-- 狙ったマスを直接消す/変えるなら、守られたマスは対象に出さない
 		if op.params.pierce and not p.pierce and (p.at == "t1" or p.at == "t2") then
 			local t = targets[if p.at == "t1" then 1 else 2]
@@ -116,6 +118,7 @@ local function compile(def: any, index: number): any
 		whens = whens,
 		trial = trial or not sure, -- 使えるかどうかを試し打ちで確かめるか
 		loops = loops,
+		random = random,
 	}
 end
 

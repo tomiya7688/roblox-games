@@ -292,7 +292,8 @@ local function mixed(): number
 end
 
 -- p.at / p.who / p.random / p.pierce から選ぶマス。守られたマスは pierce でなければ外す。
-local function selector(p: any, ctx: any, protect: boolean): (any, number, number, number) -> number
+-- can(s, me) は効果で変化するマス。無作為に選ぶときはこの中から選ぶ（変化の有無が目によって変わらないように）。
+local function selector(p: any, ctx: any, protect: boolean, can: ((any, number) -> number)?): (any, number, number, number) -> number
 	local region = Effects.region(p.at, ctx.kinds) :: any
 	local who, random = p.who, p.random
 	local spare = protect and not p.pierce
@@ -300,6 +301,9 @@ local function selector(p: any, ctx: any, protect: boolean): (any, number, numbe
 		local m = band(region(s, t1, t2), whoMask(s, me, who))
 		if spare then
 			m = band(m, bnot(s.guard))
+		end
+		if random and can then
+			m = band(m, can(s, me))
 		end
 		if random and m ~= 0 then
 			m = pickRandom(s, m, random)
@@ -487,7 +491,22 @@ ops.recolor = {
 		return (p.to == "me" or p.to == "stone") and hitsTarget(p, ctx) and ctx.targets[1].who == "enemy"
 	end,
 	build = function(p, ctx)
-		local pick, to = selector(p, ctx, true), p.to
+		local to = p.to
+		local pick = selector(p, ctx, true, function(s, me)
+			local a, b, stone = s.a, s.b, s.stone
+			if to == "swap" then
+				return bit32.bxor(a, b)
+			elseif to == "stone" then
+				return bor(a, b)
+			elseif to == "wild" then
+				return bor(bit32.bxor(a, b), stone)
+			end
+			local own, foe = a, b
+			if (to == "me") ~= (me == 1) then
+				own, foe = b, a
+			end
+			return bor(stone, foe, band(own, foe))
+		end)
 		return function(s, me, t1, t2)
 			local m = band(pick(s, me, t1, t2), bor(s.a, s.b, s.stone))
 			if m == 0 then
@@ -520,7 +539,10 @@ ops.mark = {
 		return if p.mark == "guard" then -gainByOwner(p) else 0
 	end,
 	build = function(p, ctx)
-		local pick, key = selector(p, ctx, false), p.mark
+		local key = p.mark
+		local pick = selector(p, ctx, false, function(s)
+			return band(bor(s.a, s.b, s.stone), bnot(s[key]))
+		end)
 		return function(s, me, t1, t2)
 			local m = band(pick(s, me, t1, t2), bor(s.a, s.b, s.stone))
 			local new = bor(s[key], m)
@@ -579,7 +601,10 @@ ops.fuse = {
 		return if p.boom then 0 else gainByOwner(p)
 	end,
 	build = function(p, ctx)
-		local pick, turns, boom = selector(p, ctx, true), p.turns, p.boom
+		local turns, boom = p.turns, p.boom
+		local pick = selector(p, ctx, true, function(s)
+			return band(bor(s.a, s.b, s.stone), bnot(bor(s.t0, s.t1)))
+		end)
 		return function(s, me, t1, t2)
 			-- すでに時限つきのコマは変えない
 			local m = band(pick(s, me, t1, t2), bor(s.a, s.b, s.stone), bnot(bor(s.t0, s.t1)))

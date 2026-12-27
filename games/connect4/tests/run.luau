@@ -10,6 +10,8 @@ require("./items.spec")
 require("./view.spec")
 require("./validate.spec")
 require("./fuzz.spec")
+require("./sim.spec")
+require("./legality.spec")
 
 if lib.summary() > 0 then
 	error("tests failed", 0)

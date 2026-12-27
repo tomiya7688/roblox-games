@@ -232,7 +232,8 @@ local scratch: any = nil -- 試し打ち用に使い回す状態
 -- 今使えるアイテムの、対象まで決めた行動を out の n+1 番目から足して、個数を返す。
 local function itemActions(s: State, item: any, noWin: boolean, out: { number }, n: number): number
 	local p = s.p
-	if item.when and not item.when(s, p) then
+	-- 4目禁止中は、盤が無作為に変わるアイテムは使えない（目しだいで禁止を破るため）
+	if (noWin and item.random) or (item.when and not item.when(s, p)) then
 		return n
 	end
 	local base, trial = item.index * 65536, item.trial or noWin
@@ -247,6 +248,7 @@ local function itemActions(s: State, item: any, noWin: boolean, out: { number },
 		if trial then
 			local probe = scratch
 			copyInto(probe, before)
+			probe.rng = 1 -- 合法かどうかは、隠れた乱数に左右されない
 			if exec(item, probe, p, t1, t2) ~= 1 then
 				return
 			end

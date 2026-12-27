@@ -122,6 +122,6 @@ local g = View.guess(view, seed, decks?)  -- 矛盾しない「ありうる状�
 ## 部品を足す
 `Effects.luau` に `ops.名前 = { doc, params, gain, build, risky?, sure?, needs?, loops? }` を書く（意味はファイル先頭）。
 - `build(p, ctx)` は `run(s, me, t1, t2)` を返す。戻り値は 1=変化 / 0=変化なし / -1=使えない。-1 を返しうるなら `risky` が必要。
-- 盤を変えたら最後に `Board.settle(s)`。乱数は `s.rng` を進めて使う。見えない情報の中身で戻り値を変えない（合法手から漏れる）。
+- 盤を変えたら最後に `Board.settle(s)`。乱数は `s.rng` を進めて使う。見えない情報の中身で戻り値を変えない（合法手から漏れる）。合法手の試し打ちは乱数を固定する。無作為に選ぶときは変化するマスだけから選ぶ。盤を無作為に変える部品を足したら `ItemSet` の `random` 判定にも足す（4目禁止中は使えなくなる）。
 - 状態に項目を足すなら `Engine.new`・`State`・`copyInto` の3か所と、隠すものなら `View.of`、比べるものなら `Validate` の `signature`。項目は今32個で、33個目から複製が遅くなる。
 - `tests/effects.spec.luau` にテスト、`tests/fuzz.spec.luau` の一覧に1つ足す（足さないと失敗する）。
