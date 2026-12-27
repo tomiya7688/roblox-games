@@ -17,7 +17,7 @@ for _, list in files do
 end
 
 Items.starter = {
-	"double", "double", "bomb", "bomb", "pullout", "pullout", "blockade", "blockade", "seal", "charm",
+	"double", "bomb", "pullout", "pullout", "blockade", "blockade", "seal", "seal", "charm", "charm",
 }
 
 return Items

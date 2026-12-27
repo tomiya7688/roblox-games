@@ -36,7 +36,7 @@ return {
 	},
 	{
 		id = "plTokei", name = "じかんさし", desc = "選んだ相手のコマを、この手番の終わりに消す（お守りつきは残る）",
-		cost = 8, rarity = "common",
+		cost = 14, rarity = "common",
 		targets = { { kind = "cell", who = "enemy" } },
 		effects = { { op = "fuse", at = "t1", who = "enemy", turns = 1 } },
 	},
@@ -58,18 +58,18 @@ return {
 	},
 	{
 		id = "plIshikae", name = "いしかえ", desc = "選んだ相手のコマを石に変える（お守りつきは変わらない）",
-		cost = 10, rarity = "uncommon",
+		cost = 16, rarity = "uncommon",
 		targets = { { kind = "cell", who = "enemy" } },
 		effects = { { op = "recolor", at = "t1", who = "enemy", to = "stone" } },
 	},
 	{
 		id = "plBaraimari", name = "ばらまきタイマー", desc = "相手のコマを無作為に2個選び、この手番の終わりに消す（お守りつきは残る）",
-		cost = 10, rarity = "uncommon",
+		cost = 16, rarity = "uncommon",
 		effects = { { op = "fuse", at = "all", who = "enemy", turns = 1, random = 2 } },
 	},
 	{
 		id = "plAme", name = "あめ", desc = "ランダムに選んだ別々の3列に、自分のコマを1個ずつ落とす",
-		cost = 11, rarity = "uncommon",
+		cost = 17, rarity = "uncommon",
 		effects = { { op = "rain", n = 3, as = "me" } },
 	},
 	{
@@ -80,7 +80,7 @@ return {
 	},
 	{
 		id = "plKugiuchi", name = "くぎうち", desc = "選んだ列にある自分のコマすべてに、下が抜けても落ちない印をつける",
-		cost = 12, rarity = "uncommon",
+		cost = 6, rarity = "uncommon",
 		targets = { { kind = "column", who = "hasMine" } },
 		effects = { { op = "mark", at = "t1", who = "mine", mark = "fix" } },
 	},
@@ -92,30 +92,30 @@ return {
 	},
 	{
 		id = "plArashi", name = "あらし", desc = "相手のコマを無作為に2個消す（お守りつきは残る）",
-		cost = 14, rarity = "superRare",
+		cost = 20, rarity = "superRare",
 		effects = { { op = "remove", at = "all", who = "enemy", random = 2 } },
 	},
 	{
 		id = "plMamoriTate", name = "まもりのたて", desc = "選んだ列にある自分のコマすべてに、消されず色も変えられない印をつける",
-		cost = 14, rarity = "superRare",
+		cost = 8, rarity = "superRare",
 		targets = { { kind = "column", who = "hasMine" } },
 		effects = { { op = "mark", at = "t1", who = "mine", mark = "guard" } },
 	},
 	{
 		id = "plNiji", name = "にじのコマ", desc = "選んだ列に、自分と相手の両方の色になるコマを1個置く",
-		cost = 14, rarity = "superRare",
+		cost = 8, rarity = "superRare",
 		targets = { { kind = "column", who = "open" } },
 		effects = { { op = "place", col = "t1", as = "wild" } },
 	},
 	{
 		id = "plJujikiri", name = "じゅうじぎり", desc = "選んだ相手のコマと、その上下左右の相手のコマを消す（お守りつきは残る）",
-		cost = 15, rarity = "superRare",
+		cost = 21, rarity = "superRare",
 		targets = { { kind = "cell", who = "enemy" } },
 		effects = { { op = "remove", at = "t1.cross", who = "enemy" } },
 	},
 	{
 		id = "plGyakuten", name = "ぎゃくてん", desc = "選んだマスと同じ列にあるコマの色を、敵味方で反転する（お守りつきは変わらない）",
-		cost = 16, rarity = "superRare",
+		cost = 22, rarity = "superRare",
 		targets = { { kind = "cell", who = "piece" } },
 		effects = { { op = "recolor", at = "t1.col", to = "swap" } },
 	},

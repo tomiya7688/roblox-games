@@ -49,12 +49,12 @@ return {
 	},
 	{
 		id = "cdCastOff", name = "すてさせ", desc = "相手の手札から無作為に2枚捨てさせる。手番を使う",
-		cost = 10, rarity = "uncommon",
+		cost = 4, rarity = "uncommon",
 		effects = { { op = "discard", who = "enemy", n = 2 } },
 	},
 	{
 		id = "cdCopy", name = "コピー", desc = "自分の手札から選んだ1枚と同じカードを1枚増やす（もどし系・コピー系は増やせない）。手番を使う",
-		cost = 10, rarity = "uncommon",
+		cost = 4, rarity = "uncommon",
 		targets = { { kind = "hand", who = "any" } },
 		effects = { { op = "copy", card = "t1" } },
 	},
@@ -81,35 +81,35 @@ return {
 	},
 	{
 		id = "cdRecallPick", name = "えらんでもどす", desc = "使い終わった自分のカードから1枚選んで手札に戻す。もどし系・コピー系は戻せない。手番を使う",
-		cost = 14, rarity = "superRare",
+		cost = 10, rarity = "superRare",
 		targets = { { kind = "used", who = "any" } },
 		effects = { { op = "recover", card = "t1" } },
 	},
 	{
 		id = "cdSteal2", name = "ぬすみぐい", desc = "相手より手札が2枚以上少ないときだけ使える。相手の手札から無作為に2枚もらう。手番を使う",
-		cost = 15, rarity = "superRare",
+		cost = 9, rarity = "superRare",
 		when = { cond = "handLess", n = 2 },
 		effects = { { op = "steal", n = 2 } },
 	},
 	{
 		id = "cdSwapAll", name = "てふだこうかん", desc = "お互いの手札を丸ごと交換する。手番を使う",
-		cost = 15, rarity = "superRare",
+		cost = 9, rarity = "superRare",
 		effects = { { op = "swapHands" } },
 	},
 	{
 		id = "cdCopyDraw", name = "ふやしてひく", desc = "自分の手札から選んだ1枚と同じカードを1枚増やし、山から1枚引く（もどし系・コピー系は増やせない）。手番を使う",
-		cost = 16, rarity = "superRare",
+		cost = 10, rarity = "superRare",
 		targets = { { kind = "hand", who = "any" } },
 		effects = { { op = "copy", card = "t1" }, { op = "draw", who = "me", n = 1 } },
 	},
 	{
 		id = "cdSeekFreeQuick", name = "ただでさがす", desc = "山から手番を使わないアイテムを1枚探して引く。手番は使わない",
-		cost = 16, rarity = "superRare", free = true,
+		cost = 12, rarity = "superRare", free = true,
 		effects = { { op = "draw", who = "me", n = 1, only = "free" } },
 	},
 	{
 		id = "cdHandSwapDraw", name = "てふだチェンジ", desc = "お互いの手札を丸ごと交換してから、山から1枚引く。手番を使う",
-		cost = 19, rarity = "legendary",
+		cost = 13, rarity = "legendary",
 		effects = { { op = "swapHands" }, { op = "draw", who = "me", n = 1 } },
 	},
 	{
