@@ -94,36 +94,52 @@ while q:
             DIST[n] = DIST[p] + 1
             q.append(n)
 
-# ---- scarf: a lower U-shaped wrap under the head, with a side knot and a short tail on the right ----
-def scarf_top(px):
-    dx = px - CX
-    return 27.5 - 0.025 * dx * dx        # U-shaped wrap: centre a touch lower, ends rise (never a frown)
+# ---- scarf: a rounded collar roll under the face (smile-curved, not a flat belt),
+# with a hanging end that has fringe and slightly overlaps the body outline ----
+COLLAR_HALF = 2.4              # half thickness of the roll: about 4-5 px tall
+COLLAR_HALF_W = 9.6            # ends stay inside the outline, so it reads as wrapped, not a belt
 
-# neck wrap (x 16..31), short so it never runs edge to edge like a belt, clearly below the face so it reads as a scarf, not a mouth
+def collar_mid(dx):
+    # the front of the wrap dips a little at the centre (seen from slightly above), ends rise
+    return 23.0 - 0.025 * dx * dx
+
 SCARF = set()
-for x in range(16, 32):
-    for y in range(H):
+for x in range(12, 37):
+    for y in range(16, 40):
         p = (x, y)
         if p not in MASK or p in BOUNDARY:
             continue
-        top = scarf_top(x + 0.5)
-        if top <= y + 0.5 < top + 3.0:
+        dx = x + 0.5 - CX
+        dy = y + 0.5 - collar_mid(dx)
+        if abs(dx) <= COLLAR_HALF_W - 0.9 and abs(dy) <= COLLAR_HALF:
             SCARF.add(p)
+        elif abs(dx) <= COLLAR_HALF_W and ((abs(dx) - (COLLAR_HALF_W - 0.9)) / 0.9) ** 2 + (dy / COLLAR_HALF) ** 2 <= 1.0:
+            SCARF.add(p)           # rounded end caps
 
-# side knot: a small bulge on the right end of the wrap
-KNOT = {(28, 26), (29, 26), (30, 26), (28, 27), (29, 27), (30, 27), (29, 28), (30, 28)}
-KNOT = {p for p in KNOT if p in MASK and p not in BOUNDARY}
-SCARF |= KNOT
+# hanging end on the right: 4 px wide, gently swaying, tapering into a fringe at the bottom
+def tail_cx(y):
+    return 30.6 + 0.6 * math.sin((y - 24) * 0.45)
 
-# short tail hanging from the knot, slightly swaying, 2px wide
-TAIL = set()
-for yy in range(29, 35):
-    sway = 0.5 * math.sin((yy - 29) * 0.5)
-    for xx in range(28, 31):
-        cx = 29.0 + sway
-        if abs(xx + 0.5 - cx) <= 1.0 and (xx, yy) in MASK and (xx, yy) not in BOUNDARY:
-            TAIL.add((xx, yy))
-SCARF |= TAIL
+TAIL = {}                      # pixel -> column index inside the tail (0 = left edge)
+for y in range(23, 34):
+    base = int(round(tail_cx(y))) - 2
+    for i in range(4):
+        p = (base + i, y)
+        if p in MASK and p not in BOUNDARY:
+            TAIL[p] = i
+            SCARF.add(p)
+# the end pushes out over the body outline for a few rows (overlap, not a silhouette change)
+TAIL_OVER = {(35, y) for y in range(27, 31) if (35, y) in BOUNDARY}
+SCARF |= TAIL_OVER
+# fringe: alternating strands under the end
+FRINGE = set()
+for y in (34, 35):
+    base = int(round(tail_cx(y))) - 2
+    for i in range(4):
+        p = (base + i, y)
+        if (p[0] + y) % 2 == 0 and p in MASK and p not in BOUNDARY:
+            FRINGE.add(p)
+SCARF |= FRINGE
 
 # ---- face ---------------------------------------------------------------
 # close-set, half-lidded dull eyes: flat 2px lid lines (level, no slant, so not angry or sad)
@@ -167,18 +183,25 @@ for p in MASK:
         c = W3
     color[p] = c
 
-# scarf: base blue, lighter top edge, darker underside; knot and tail get their own light/dark split
+# scarf: two-tone folds on the roll (light top, dark underside, dark diagonal folds in between)
 for p in SCARF:
     x, y = p
-    c = SC
+    dx = x + 0.5 - CX
+    dy = y + 0.5 - collar_mid(dx)
     if p in TAIL:
-        c = SC if x < 29 else SC_D
-    elif p in KNOT:
-        c = SC_L if y == 26 else (SC_D if y == 28 else SC)
-    elif y + 0.5 < scarf_top(x + 0.5) + 1.0:
-        c = SC_L                       # lit top edge of the wrap
-    elif y + 0.5 >= scarf_top(x + 0.5) + 2.0:
-        c = SC_D                       # shadowed underside
+        c = (SC_L, SC, SC, SC_D)[TAIL[p]]
+        if (y - 23) % 4 == 3 and y < 33:
+            c = SC_D               # fold crease across the end
+    elif p in TAIL_OVER or p in FRINGE:
+        c = SC_D
+    elif dy < -1.2:
+        c = SC_L                   # lit top of the roll
+    elif dy > 1.2:
+        c = SC_D                   # shadowed underside
+    else:
+        c = SC_D if ((x - 2 * y) % 6) in (0, 1) else SC   # diagonal folds
+    if abs(dx) > COLLAR_HALF_W - 1.6 and p not in TAIL:
+        c = SC_D                   # ends roll away from the light
     color[p] = c
 
 for p in EYES:
