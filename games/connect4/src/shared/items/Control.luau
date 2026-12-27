@@ -7,7 +7,7 @@ return {
 	},
 	{
 		id = "ctReset", name = "かんたんリセット", desc = "自分にかかった制限とわなをすべて消す。この札は手番を使わない",
-		cost = 7, rarity = "common", free = true,
+		cost = 11, rarity = "common", free = true,
 		effects = { { op = "cleanse" } },
 	},
 	{
@@ -17,12 +17,12 @@ return {
 	},
 	{
 		id = "ctKuchi", name = "かち止め", desc = "相手は次の手番、4目を完成させられない",
-		cost = 4, rarity = "common",
+		cost = 8, rarity = "common",
 		effects = { { op = "banWin", who = "enemy" } },
 	},
 	{
 		id = "ctYuzure", name = "ゆずれない壁", desc = "相手は次の手番、4目を完成させられない。この札は手番を使わない",
-		cost = 16, rarity = "superRare", free = true,
+		cost = 12, rarity = "superRare", free = true,
 		effects = { { op = "banWin", who = "enemy" } },
 	},
 	{
@@ -32,27 +32,27 @@ return {
 	},
 	{
 		id = "ctRyuu", name = "ねむり鳥", desc = "相手の次の手番を休みにする。自分の次の手番は4目を完成させられない。この札は手番を使わない",
-		cost = 26, rarity = "legendary", free = true,
+		cost = 23, rarity = "legendary", free = true,
 		effects = { { op = "skip", who = "enemy" }, { op = "banWin", who = "me" } },
 	},
 	{
 		id = "ctIshi", name = "いしころ化の粉", desc = "相手は次の手番、置くコマが石になる（お守りつきは除く）",
-		cost = 3, rarity = "common",
+		cost = 7, rarity = "common",
 		effects = { { op = "petrify", who = "enemy" } },
 	},
 	{
 		id = "ctIshi2", name = "石化の大あらし", desc = "相手は次の2回の手番、置くコマが石になる（お守りつきは除く）",
-		cost = 12, rarity = "superRare",
+		cost = 8, rarity = "superRare",
 		effects = { { op = "petrify", who = "enemy", turns = 2 } },
 	},
 	{
 		id = "ctFuusa", name = "はしっこ封鎖", desc = "相手は次の手番、左端と右端の列に置けない",
-		cost = 5, rarity = "uncommon",
+		cost = 8, rarity = "uncommon",
 		effects = { { op = "block", who = "enemy", cols = "edges" } },
 	},
 	{
 		id = "ctFuusaOnly", name = "ひとつだけ通行許可", desc = "相手は次の手番、選んだ列以外に置けない",
-		cost = 13, rarity = "superRare",
+		cost = 6, rarity = "superRare",
 		targets = { { kind = "column", who = "enemyOpen" } },
 		effects = { { op = "block", who = "enemy", cols = "t1", only = true } },
 	},
@@ -76,13 +76,13 @@ return {
 	},
 	{
 		id = "ctUbai", name = "のっとりわな", desc = "選んだ列にわなを置く。相手がその列にコマを置くと、そのコマは自分の色になる",
-		cost = 14, rarity = "legendary",
+		cost = 10, rarity = "legendary",
 		targets = { { kind = "column", who = "open" } },
 		effects = { { op = "trap", col = "t1", kind = "steal", who = "enemy" } },
 	},
 	{
 		id = "ctKiyome", name = "きれいきれい", desc = "自分にかかった制限とわなをすべて消す",
-		cost = 6, rarity = "common",
+		cost = 9, rarity = "common",
 		effects = { { op = "cleanse" } },
 	},
 	{
@@ -97,27 +97,27 @@ return {
 	},
 	{
 		id = "ctFuuji", name = "ふうじの巻物", desc = "相手は次の手番、アイテムを使えず、置くコマが石になる（お守りつきは除く）。この札は手番を使わない",
-		cost = 21, rarity = "superRare", free = true,
+		cost = 17, rarity = "superRare", free = true,
 		effects = { { op = "banItem", who = "enemy" }, { op = "petrify", who = "enemy" } },
 	},
 	{
 		id = "ctFutase", name = "ふたつ封じ", desc = "相手は次の手番、アイテムも山からの引きもできない",
-		cost = 16, rarity = "uncommon",
+		cost = 12, rarity = "uncommon",
 		effects = { { op = "banItem", who = "enemy" }, { op = "banDraw", who = "enemy" } },
 	},
 	{
 		id = "ctItemkachi", name = "アイテムとかち封じ", desc = "相手は次の手番、アイテムを使えず、4目も完成させられない",
-		cost = 8, rarity = "uncommon",
+		cost = 9, rarity = "uncommon",
 		effects = { { op = "banItem", who = "enemy" }, { op = "banWin", who = "enemy" } },
 	},
 	{
 		id = "ctNagai", name = "ながいじゅもん封じ", desc = "相手は次の3回の手番、アイテムを使えない",
-		cost = 16, rarity = "legendary",
+		cost = 8, rarity = "legendary",
 		effects = { { op = "banItem", who = "enemy", turns = 3 } },
 	},
 	{
 		id = "ctZenbu", name = "ぜんぶダメ！", desc = "相手は次の手番、アイテムも山からの引きも4目の完成もできない",
-		cost = 17, rarity = "legendary",
+		cost = 13, rarity = "legendary",
 		effects = { { op = "banItem", who = "enemy" }, { op = "banDraw", who = "enemy" }, { op = "banWin", who = "enemy" } },
 	},
 }

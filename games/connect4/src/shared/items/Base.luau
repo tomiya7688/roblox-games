@@ -2,17 +2,17 @@
 return {
 	{
 		id = "charm", name = "お守りコマ", desc = "この手番で置くコマは、消されず色も変えられない",
-		cost = 4, rarity = "common", free = true,
+		cost = 8, rarity = "common", free = true,
 		effects = { { op = "empower", marks = { "guard" } } },
 	},
 	{
 		id = "seal", name = "道具封じ", desc = "相手は次の手番、アイテムを使えない",
-		cost = 5, rarity = "common", free = true,
+		cost = 9, rarity = "common", free = true,
 		effects = { { op = "banItem" } },
 	},
 	{
 		id = "blockade", name = "封鎖", desc = "相手は次の手番、選んだ列に置けない",
-		cost = 6, rarity = "common", free = true,
+		cost = 10, rarity = "common", free = true,
 		targets = { { kind = "column", who = "enemyOpen" } },
 		effects = { { op = "block", cols = "t1" } },
 	},
@@ -30,7 +30,7 @@ return {
 	},
 	{
 		id = "slide", name = "横ずらし", desc = "1つの段を横に1マスずらす。端のコマは反対側へ",
-		cost = 15, rarity = "uncommon",
+		cost = 16, rarity = "uncommon",
 		targets = { { kind = "row" }, { kind = "side" } },
 		effects = { { op = "shiftRow", row = "t1", side = "t2" } },
 	},
@@ -42,20 +42,20 @@ return {
 	},
 	{
 		id = "double", name = "2回置き", desc = "コマを2個置く。ただし、この2個で4目は作れない",
-		cost = 24, rarity = "superRare",
+		cost = 21, rarity = "superRare",
 		targets = { { kind = "column", who = "open" }, { kind = "column", who = "open" } },
 		rel = "atMost",
 		effects = { { op = "place", col = "t1", noWin = true }, { op = "place", col = "t2", noWin = true } },
 	},
 	{
 		id = "spin", name = "盤回し", desc = "盤を左か右に90度回す。コマは落ちて積み直される",
-		cost = 16, rarity = "superRare",
+		cost = 12, rarity = "superRare",
 		targets = { { kind = "side" } },
 		effects = { { op = "rotate", side = "t1" } },
 	},
 	{
 		id = "betray", name = "寝返り", desc = "相手のコマ1個を自分の色にする",
-		cost = 28, rarity = "legendary",
+		cost = 20, rarity = "legendary",
 		targets = { { kind = "cell", who = "enemy" } },
 		effects = { { op = "recolor", at = "t1", who = "enemy", to = "me" } },
 	},

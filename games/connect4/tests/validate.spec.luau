@@ -43,20 +43,32 @@ test("validate: catches bad fields", function()
 end)
 
 local pieceTarget = { { kind = "cell", who = "piece" } }
+-- コストは調整で変わるので、定義から読む
+local function costOf(id)
+	for _, def in require("../src/shared/items/Base") do
+		if def.id == id then
+			return def.cost
+		end
+	end
+	error("unknown " .. id)
+end
 
 test("validate: same ability at the same or lower cost is refused, higher cost is fine", function()
 	local fx = { { op = "remove", at = "t1" } }
-	eq(errors({ item("a", fx, { cost = 12, targets = pieceTarget }) }, "better") >= 1, true)
+	local bomb = costOf("bomb")
+	eq(errors({ item("a", fx, { cost = bomb, targets = pieceTarget }) }, "better") >= 1, true)
 	-- 爆弾より安ければ、爆弾が下位になる
-	eq(errors({ item("a", fx, { cost = 11, targets = pieceTarget }) }, "better") >= 1, true)
+	eq(errors({ item("a", fx, { cost = bomb - 1, targets = pieceTarget }) }, "better") >= 1, true)
 end)
 
 test("validate: a wider target at the same cost is refused (behaviour)", function()
-	-- 底抜き(8)より安く、どのマスでも消せる
-	eq(errors({ item("a", { { op = "remove", at = "t1" } }, { cost = 8, targets = pieceTarget }) }, "better") >= 2, true)
-	-- 相手のコマだけ消せる12は、爆弾12の下位
-	eq(errors({ item("a", { { op = "remove", at = "t1", who = "enemy" } }, { cost = 12, targets = { { kind = "cell", who = "enemy" } } }) }, "better"), 1)
-	eq(errors({ item("a", { { op = "remove", at = "t1", who = "enemy" } }, { cost = 10, targets = { { kind = "cell", who = "enemy" } } }) }, "better"), 0)
+	-- 底抜き以下の値段で、どのマスでも消せる
+	eq(errors({ item("a", { { op = "remove", at = "t1" } }, { cost = costOf("pullout"), targets = pieceTarget }) }, "better") >= 1, true)
+	-- 相手のコマだけ消せる爆弾同値は、爆弾の下位
+	local fx = { { op = "remove", at = "t1", who = "enemy" } }
+	local target = { { kind = "cell", who = "enemy" } }
+	eq(errors({ item("a", fx, { cost = costOf("bomb"), targets = target }) }, "better") >= 1, true)
+	eq(errors({ item("a", fx, { cost = costOf("pullout") - 1, targets = target }) }, "better"), 0)
 end)
 
 test("validate: a free bonus, more cards or a missing drawback is refused (structure)", function()

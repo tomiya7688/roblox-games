@@ -2,12 +2,12 @@
 return {
 	{
 		id = "plKotei", name = "くっつきコマ", desc = "この手番で続けて置くコマは、下が抜けても落ちない",
-		cost = 5, rarity = "common", free = true,
+		cost = 8, rarity = "common", free = true,
 		effects = { { op = "empower", marks = { "fix" } } },
 	},
 	{
 		id = "plIshiKiri", name = "いしけし", desc = "選んだ石を1個消す",
-		cost = 7, rarity = "common", free = true,
+		cost = 11, rarity = "common", free = true,
 		targets = { { kind = "cell", who = "stone" } },
 		effects = { { op = "remove", at = "t1", who = "stone" } },
 	},
@@ -19,18 +19,18 @@ return {
 	},
 	{
 		id = "plArare", name = "あられ", desc = "ランダムに選んだ別々の4列に、石を1個ずつ落とす（空きが足りなければその分だけ）",
-		cost = 6, rarity = "common",
+		cost = 10, rarity = "common",
 		effects = { { op = "rain", n = 4, as = "stone" } },
 	},
 	{
 		id = "plKugi", name = "くぎ", desc = "選んだコマか石に、下が抜けても落ちない印をつける",
-		cost = 6, rarity = "common",
+		cost = 9, rarity = "common",
 		targets = { { kind = "cell", who = "piece" } },
 		effects = { { op = "mark", at = "t1", mark = "fix" } },
 	},
 	{
 		id = "plUkiIshi", name = "うきいし", desc = "空いている好きなマスに、落ちずに浮いたままの石を1個置く",
-		cost = 7, rarity = "common",
+		cost = 11, rarity = "common",
 		targets = { { kind = "cell", who = "empty" } },
 		effects = { { op = "float", as = "stone" } },
 	},
@@ -53,12 +53,12 @@ return {
 	},
 	{
 		id = "plYuki", name = "ゆき", desc = "ランダムに選んだ別々の2列に、消されず色も変えられない自分のコマを1個ずつ落とす",
-		cost = 10, rarity = "uncommon",
+		cost = 14, rarity = "uncommon",
 		effects = { { op = "rain", n = 2, as = "me", marks = { "guard" } } },
 	},
 	{
 		id = "plIshikae", name = "いしかえ", desc = "選んだ相手のコマを石に変える（お守りつきは変わらない）",
-		cost = 16, rarity = "uncommon",
+		cost = 13, rarity = "uncommon",
 		targets = { { kind = "cell", who = "enemy" } },
 		effects = { { op = "recolor", at = "t1", who = "enemy", to = "stone" } },
 	},
@@ -69,12 +69,12 @@ return {
 	},
 	{
 		id = "plAme", name = "あめ", desc = "ランダムに選んだ別々の3列に、自分のコマを1個ずつ落とす",
-		cost = 17, rarity = "uncommon",
+		cost = 21, rarity = "uncommon",
 		effects = { { op = "rain", n = 3, as = "me" } },
 	},
 	{
 		id = "plYaburi", name = "やぶり", desc = "選んだ相手のコマを、お守りつきでも消す",
-		cost = 13, rarity = "superRare",
+		cost = 16, rarity = "superRare",
 		targets = { { kind = "cell", who = "enemy" } },
 		effects = { { op = "remove", at = "t1", who = "enemy", pierce = true } },
 	},
@@ -86,7 +86,7 @@ return {
 	},
 	{
 		id = "plBakuha", name = "じかんばくだん", desc = "選んだ相手のコマに時限を付ける。相手の手番が終わると、そのコマと上下左右のお守りつきでないコマが消える",
-		cost = 13, rarity = "superRare",
+		cost = 17, rarity = "superRare",
 		targets = { { kind = "cell", who = "enemy" } },
 		effects = { { op = "fuse", at = "t1", who = "enemy", turns = 2, boom = true } },
 	},
@@ -121,13 +121,13 @@ return {
 	},
 	{
 		id = "plFuwa", name = "ふわふわコマ", desc = "空いている好きなマスに、落ちずに浮いたままの自分のコマを1個置く",
-		cost = 18, rarity = "legendary",
+		cost = 14, rarity = "legendary",
 		targets = { { kind = "cell", who = "empty" } },
 		effects = { { op = "float", as = "me" } },
 	},
 	{
 		id = "plYokokiri", name = "よこぎり", desc = "選んだ段にある相手のコマを全部消す（お守りつきは残る）",
-		cost = 22, rarity = "legendary",
+		cost = 15, rarity = "legendary",
 		targets = { { kind = "row", who = "nonEmpty" } },
 		effects = { { op = "remove", at = "t1", who = "enemy" } },
 	},

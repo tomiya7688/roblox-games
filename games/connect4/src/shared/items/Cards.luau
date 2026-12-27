@@ -3,12 +3,12 @@
 return {
 	{
 		id = "cdPeek", name = "のぞき見", desc = "相手の今の手札を見る。手番は使わない",
-		cost = 4, rarity = "common", free = true,
+		cost = 8, rarity = "common", free = true,
 		effects = { { op = "reveal" } },
 	},
 	{
 		id = "cdDrawOne", name = "おかわり", desc = "山から1枚引く。手番を使う",
-		cost = 5, rarity = "common",
+		cost = 9, rarity = "common",
 		effects = { { op = "draw", who = "me", n = 1 } },
 	},
 	{
@@ -18,7 +18,7 @@ return {
 	},
 	{
 		id = "cdMinusOne", name = "ひとつへらし", desc = "相手の手札から無作為に1枚捨てさせる。手番は使わない",
-		cost = 7, rarity = "common", free = true,
+		cost = 11, rarity = "common", free = true,
 		effects = { { op = "discard", who = "enemy", n = 1 } },
 	},
 	{
@@ -34,7 +34,7 @@ return {
 	},
 	{
 		id = "cdPutAway", name = "しまいこみ", desc = "相手の手札から無作為に2枚、山の一番下に戻す。手番を使う",
-		cost = 9, rarity = "uncommon",
+		cost = 8, rarity = "uncommon",
 		effects = { { op = "putBack", who = "enemy", n = 2 } },
 	},
 	{
@@ -49,12 +49,12 @@ return {
 	},
 	{
 		id = "cdCastOff", name = "すてさせ", desc = "相手の手札から無作為に2枚捨てさせる。手番を使う",
-		cost = 4, rarity = "uncommon",
+		cost = 8, rarity = "uncommon",
 		effects = { { op = "discard", who = "enemy", n = 2 } },
 	},
 	{
 		id = "cdCopy", name = "コピー", desc = "自分の手札から選んだ1枚と同じカードを1枚増やす（もどし系・コピー系は増やせない）。手番を使う",
-		cost = 4, rarity = "uncommon",
+		cost = 8, rarity = "uncommon",
 		targets = { { kind = "hand", who = "any" } },
 		effects = { { op = "copy", card = "t1" } },
 	},
@@ -65,18 +65,18 @@ return {
 	},
 	{
 		id = "cdLastStand", name = "さいごのふんばり", desc = "このカードを除いた手札が1枚以下のときだけ使える。山から2枚引く。手番は使わない",
-		cost = 11, rarity = "uncommon", free = true,
+		cost = 10, rarity = "uncommon", free = true,
 		when = { cond = "handAtMost", n = 1 },
 		effects = { { op = "draw", who = "me", n = 2 } },
 	},
 	{
 		id = "cdEnemyRedraw", name = "あいてのひきなおし", desc = "相手の手札を全部山に戻して切り、1枚少なく引き直させる。手番を使う",
-		cost = 12, rarity = "uncommon",
+		cost = 8, rarity = "uncommon",
 		effects = { { op = "mulligan", who = "enemy", bonus = -1 } },
 	},
 	{
 		id = "cdMulliganPlus", name = "大ひきなおし", desc = "手札を全部山に戻して切り、同じ枚数より1枚多く引き直す。手番を使う",
-		cost = 13, rarity = "superRare",
+		cost = 9, rarity = "superRare",
 		effects = { { op = "mulligan", who = "me", bonus = 1 } },
 	},
 	{
@@ -109,12 +109,12 @@ return {
 	},
 	{
 		id = "cdHandSwapDraw", name = "てふだチェンジ", desc = "お互いの手札を丸ごと交換してから、山から1枚引く。手番を使う",
-		cost = 13, rarity = "legendary",
+		cost = 10, rarity = "legendary",
 		effects = { { op = "swapHands" }, { op = "draw", who = "me", n = 1 } },
 	},
 	{
 		id = "cdBigThief", name = "大どろぼう", desc = "相手の手札から無作為に3枚もらう。手番を使う",
-		cost = 22, rarity = "legendary",
+		cost = 11, rarity = "legendary",
 		effects = { { op = "steal", n = 3 } },
 	},
 }

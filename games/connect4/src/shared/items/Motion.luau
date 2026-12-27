@@ -2,24 +2,24 @@
 return {
 	{
 		id = "mvKagami", name = "鏡うつし", desc = "盤を左右反対にひっくり返す",
-		cost = 5, rarity = "common", free = true,
+		cost = 9, rarity = "common", free = true,
 		effects = { { op = "mirror" } },
 	},
 	{
 		id = "mvOshidashi", name = "おしだし", desc = "選んだ段を横に1マスずらす。端のコマは盤の外へ消える",
-		cost = 12, rarity = "common",
+		cost = 16, rarity = "common",
 		targets = { { kind = "row", who = "nonEmpty" }, { kind = "side" } },
 		effects = { { op = "shiftRow", row = "t1", side = "t2", wrap = false } },
 	},
 	{
 		id = "mvTsumikaeshi", name = "積みかえし", desc = "選んだ列に積まれたコマの順を上下逆にする",
-		cost = 12, rarity = "common", free = true,
+		cost = 16, rarity = "common", free = true,
 		targets = { { kind = "column", who = "nonEmpty" } },
 		effects = { { op = "reverseColumn", col = "t1" } },
 	},
 	{
 		id = "mvKuruma", name = "車回し", desc = "選んだ列を回す。一番下のコマが一番上へ移り、ほかは1段ずつ下がる",
-		cost = 13, rarity = "common",
+		cost = 17, rarity = "common",
 		targets = { { kind = "column", who = "nonEmpty" } },
 		effects = { { op = "cycleColumn", col = "t1", dir = "up" } },
 	},
@@ -32,7 +32,7 @@ return {
 	},
 	{
 		id = "mvIrekae", name = "入れかえっこ", desc = "選んだ2つのマスのコマを入れ替えて、落とし直す",
-		cost = 14, rarity = "common",
+		cost = 22, rarity = "common",
 		targets = { { kind = "cell", who = "piece" }, { kind = "cell", who = "piece" } },
 		rel = "distinct",
 		effects = { { op = "swapCells" } },
@@ -45,7 +45,7 @@ return {
 	},
 	{
 		id = "mvDankae", name = "段かえ", desc = "選んだ2つの段を入れ替えて、落とし直す",
-		cost = 15, rarity = "uncommon",
+		cost = 16, rarity = "uncommon",
 		targets = { { kind = "row", who = "any" }, { kind = "row", who = "any" } },
 		rel = "distinct",
 		effects = { { op = "swapRows", a = "t1", b = "t2" } },
@@ -70,7 +70,7 @@ return {
 	},
 	{
 		id = "mvJibunirekae", name = "じぶんどうし", desc = "自分の2つのコマの位置を入れ替えて、落とし直す",
-		cost = 6, rarity = "uncommon", free = true,
+		cost = 10, rarity = "uncommon", free = true,
 		targets = { { kind = "cell", who = "mine" }, { kind = "cell", who = "mine" } },
 		rel = "distinct",
 		effects = { { op = "swapCells" } },
@@ -84,20 +84,20 @@ return {
 	},
 	{
 		id = "mvFutarigyaku", name = "二列逆さ積み", desc = "選んだ2つの列について、それぞれ積まれた順を上下逆にする",
-		cost = 19, rarity = "uncommon",
+		cost = 16, rarity = "uncommon",
 		targets = { { kind = "column", who = "nonEmpty" }, { kind = "column", who = "nonEmpty" } },
 		rel = "distinct",
 		effects = { { op = "reverseColumn", col = "t1" }, { op = "reverseColumn", col = "t2" } },
 	},
 	{
 		id = "mvArasoi", name = "敵のコマ混ぜ", desc = "選んだ列の相手のコマの順番を無作為に入れ替える",
-		cost = 4, rarity = "uncommon",
+		cost = 8, rarity = "uncommon",
 		targets = { { kind = "column", who = "hasEnemy" } },
 		effects = { { op = "shuffle", at = "t1", who = "enemy" } },
 	},
 	{
 		id = "mvNidan", name = "二段まわし", desc = "選んだ2つの段を、どちらも右へ1マスずらす。端のコマは反対側へ",
-		cost = 23, rarity = "superRare",
+		cost = 19, rarity = "superRare",
 		targets = { { kind = "row", who = "nonEmpty" }, { kind = "row", who = "nonEmpty" } },
 		rel = "distinct",
 		effects = { { op = "shiftRow", row = "t1", side = "right" }, { op = "shiftRow", row = "t2", side = "right" } },
@@ -114,12 +114,12 @@ return {
 	},
 	{
 		id = "mvSakasaFree", name = "すばやく逆さま", desc = "盤を上下ひっくり返して落とす。手番を消費しない",
-		cost = 18, rarity = "superRare", free = true,
+		cost = 17, rarity = "superRare", free = true,
 		effects = { { op = "upsideDown" } },
 	},
 	{
 		id = "mvKaze", name = "大風", desc = "全部の段を同じ向きに1マスずらす。端のコマは反対側へ",
-		cost = 20, rarity = "superRare",
+		cost = 16, rarity = "superRare",
 		targets = { { kind = "side" } },
 		effects = {
 			{ op = "shiftRow", row = 1, side = "t1" }, { op = "shiftRow", row = 2, side = "t1" },
@@ -129,13 +129,13 @@ return {
 	},
 	{
 		id = "mvHanten", name = "半回転", desc = "盤を左か右に180度回す。コマは落ちて積み直される",
-		cost = 21, rarity = "legendary",
+		cost = 13, rarity = "legendary",
 		targets = { { kind = "side" } },
 		effects = { { op = "rotate", side = "t1" }, { op = "rotate", side = "t1" } },
 	},
 	{
 		id = "mvSekai", name = "鏡の段かえ", desc = "盤を左右反対にして、選んだ2つの段を入れ替えて落とす",
-		cost = 22, rarity = "legendary",
+		cost = 19, rarity = "legendary",
 		targets = { { kind = "row", who = "any" }, { kind = "row", who = "any" } },
 		rel = "distinct",
 		effects = { { op = "mirror" }, { op = "swapRows", a = "t1", b = "t2" } },
