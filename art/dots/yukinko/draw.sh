@@ -94,12 +94,12 @@ while q:
             DIST[n] = DIST[p] + 1
             q.append(n)
 
-# ---- scarf: a soft band wrapping under the dome, with a tail hanging on the right ----
+# ---- scarf: a lower U-shaped wrap under the head, with a side knot and a short tail on the right ----
 def scarf_top(px):
     dx = px - CX
-    return 22.0 + 0.05 * dx * dx         # short neck wrap: centre higher, ends dip a little
+    return 27.5 - 0.025 * dx * dx        # U-shaped wrap: centre a touch lower, ends rise (never a frown)
 
-# short neck band only (x 16..31), so it never runs across the whole body like a belt
+# neck wrap (x 16..31), short so it never runs edge to edge like a belt, clearly below the face so it reads as a scarf, not a mouth
 SCARF = set()
 for x in range(16, 32):
     for y in range(H):
@@ -110,13 +110,18 @@ for x in range(16, 32):
         if top <= y + 0.5 < top + 3.0:
             SCARF.add(p)
 
-# short front drape: a 2px tail hanging from the band, slightly right of centre, gently swaying
+# side knot: a small bulge on the right end of the wrap
+KNOT = {(28, 26), (29, 26), (30, 26), (28, 27), (29, 27), (30, 27), (29, 28), (30, 28)}
+KNOT = {p for p in KNOT if p in MASK and p not in BOUNDARY}
+SCARF |= KNOT
+
+# short tail hanging from the knot, slightly swaying, 2px wide
 TAIL = set()
-for yy in range(25, 30):
-    sway = 0.5 * math.sin((yy - 25) * 0.6)
-    for xx in range(26, 30):
-        cx = 28.0 + sway
-        if abs(xx + 0.5 - cx) <= 1.2 and (xx, yy) in MASK and (xx, yy) not in BOUNDARY:
+for yy in range(29, 35):
+    sway = 0.5 * math.sin((yy - 29) * 0.5)
+    for xx in range(28, 31):
+        cx = 29.0 + sway
+        if abs(xx + 0.5 - cx) <= 1.0 and (xx, yy) in MASK and (xx, yy) not in BOUNDARY:
             TAIL.add((xx, yy))
 SCARF |= TAIL
 
@@ -124,7 +129,8 @@ SCARF |= TAIL
 # close-set, half-lidded dull eyes: flat 2px lid lines (level, no slant, so not angry or sad)
 EYES = {(20, 15), (21, 15), (26, 15), (27, 15)}
 EYE_GLINT = set()                          # no shine: the look stays blank and dopey
-MOUTH = {(23, 17), (24, 17), (23, 18), (24, 18)}   # small open "o", right under the eyes
+MOUTH = {(23, 16), (24, 16), (25, 16), (23, 17), (25, 17), (23, 18), (24, 18), (25, 18)}   # hollow 3x3 "o", right under the eyes
+MOUTH_HOLE = {(24, 17)}                    # the open middle of the "o" (deep shade, not black)
 BLUSH_PIX = {(17, 16), (18, 16), (17, 17), (18, 17),
              (29, 16), (30, 16), (29, 17), (30, 17)}   # just outside and below the eyes
 
@@ -161,12 +167,14 @@ for p in MASK:
         c = W3
     color[p] = c
 
-# scarf: base blue, lighter stripe on the fold, darker shadow under the band
+# scarf: base blue, lighter top edge, darker underside; knot and tail get their own light/dark split
 for p in SCARF:
     x, y = p
     c = SC
     if p in TAIL:
-        c = SC_D if x >= 28 else SC_L
+        c = SC if x < 29 else SC_D
+    elif p in KNOT:
+        c = SC_L if y == 26 else (SC_D if y == 28 else SC)
     elif y + 0.5 < scarf_top(x + 0.5) + 1.0:
         c = SC_L                       # lit top edge of the wrap
     elif y + 0.5 >= scarf_top(x + 0.5) + 2.0:
@@ -179,6 +187,8 @@ for p in EYE_GLINT:
     color[p] = W0
 for p in MOUTH:
     color[p] = K
+for p in MOUTH_HOLE:
+    color[p] = W5
 for p in BLUSH_PIX:
     if p in MASK and p not in BOUNDARY:
         color[p] = BLUSH
