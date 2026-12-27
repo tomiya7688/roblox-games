@@ -1,0 +1,110 @@
+-- 設計書の10種と「境界の場面」。
+local Board = require("../src/shared/Board")
+local Engine = require("../src/shared/Engine")
+local kit = require("./kit")
+local lib = require("./lib")
+local test, eq = lib.test, lib.eq
+local cell, use, play, state = Board.cell, kit.use, kit.play, kit.state
+local TOP4 = ".....\n.....\n.....\n.....\n"
+
+test("charm: the placed piece cannot be bombed, turned or pulled out", function()
+	local s = state({ hand1 = { "charm" }, hand2 = { "bomb", "betray", "pullout" } })
+	s = play(s, use(s, "charm"))
+	eq(#Engine.legal(s), 5) -- 必ず置く
+	s = play(s, 3)
+	eq(#Engine.legal(s), 5)
+end)
+
+test("charm: the mark moves with the piece", function()
+	local s = state({ hand1 = { "charm" }, hand2 = { "slide" } })
+	s = play(play(s, use(s, "charm")), 5)
+	s = play(s, use(s, "slide", 1, 2))
+	eq(s.guard, bit32.lshift(1, cell(1, 1)))
+	eq(s.a, s.guard)
+end)
+
+test("seal: the enemy cannot use items for exactly one turn", function()
+	local s = state({ hand1 = { "seal" }, hand2 = { "bomb" }, board = TOP4 .. "1...." })
+	s = play(play(s, use(s, "seal")), 5)
+	eq(kit.count(s, "bomb"), 0)
+	s = play(play(s, 5), 5)
+	eq(kit.count(s, "bomb") > 0, true)
+end)
+
+test("blockade: the column is closed for one turn, for pieces and stones", function()
+	local s = state({ hand1 = { "blockade" }, hand2 = { "pebble" } })
+	s = play(play(s, use(s, "blockade", 3)), 1)
+	eq(Engine.isLegal(s, 3), false)
+	eq(Engine.isLegal(s, use(s, "pebble", 3)), false)
+	eq(Engine.isLegal(s, use(s, "pebble", 2)), true)
+	s = play(play(s, 1), 1)
+	eq(Engine.isLegal(s, 3), true)
+end)
+
+test("blockade: does nothing if it would close the last column", function()
+	local s = state({ hand1 = { "blockade" }, board = "..ooo\n1.2o1\n2.1o2\n1.2o1\n2.1o2" })
+	s = play(play(s, use(s, "blockade", 2)), 1)
+	eq(Engine.isLegal(s, 2), true)
+end)
+
+test("pullout: removes the bottom piece and the column drops", function()
+	local s = state({ hand1 = { "pullout" }, board = "..... ..... 1.... 2.... 1...." })
+	eq(kit.count(s, "pullout"), 1)
+	kit.board(play(s, use(s, "pullout", 1)), "..... ..... ..... 1.... 2....")
+end)
+
+test("pebble: free, and a stone that fills the board ends the game at once", function()
+	local s = state({ hand1 = { "pebble" }, board = ".2oo2\n1o2o1\n2o1o2\no2o2o\no1o1o" })
+	s = play(s, use(s, "pebble", 1))
+	eq(s.why, "tiebreak")
+	eq(s.p, 1)
+end)
+
+test("slide: five cells turn as a ring; an unchanged board is not allowed", function()
+	local s = state({ hand1 = { "slide" }, board = TOP4 .. "1...2" })
+	kit.board(play(s, use(s, "slide", 1, 2)), TOP4 .. "21...")
+	kit.board(play(s, use(s, "slide", 1, 1)), TOP4 .. "...21")
+	Board.read(s, TOP4 .. "ooooo")
+	eq(kit.count(s, "slide"), 0)
+end)
+
+test("slide: pieces above fall into the gap", function()
+	local s = state({ hand1 = { "slide" }, board = "..... ..... ..... 2.... 1...." })
+	kit.board(play(s, use(s, "slide", 1, 2)), TOP4 .. "21...")
+end)
+
+test("bomb: any piece or stone, nothing to hit on an empty board", function()
+	local s = state({ hand1 = { "bomb" } })
+	eq(kit.count(s, "bomb"), 0)
+	Board.read(s, TOP4 .. "12o..")
+	eq(kit.count(s, "bomb"), 3)
+end)
+
+test("double: two pieces, never completing four", function()
+	local s = state({ hand1 = { "double" }, board = TOP4 .. "11..." })
+	eq(Engine.isLegal(s, use(s, "double", 3, 4)), false)
+	eq(Engine.isLegal(s, use(s, "double", 3, 3)), true)
+	s = play(s, use(s, "double", 3, 5))
+	kit.board(s, TOP4 .. "111.1")
+	eq(s.p, 2)
+end)
+
+test("double: the same column needs two free cells", function()
+	local s = state({ hand1 = { "double" }, board = "..... 2.... 1.... 2.... 1...." })
+	eq(Engine.isLegal(s, use(s, "double", 1, 1)), false)
+	eq(kit.count(s, "double"), 14)
+end)
+
+test("spin: turns a quarter and drops", function()
+	local s = state({ hand1 = { "spin" }, board = "..... ..... ..... 2.... 1o..." })
+	kit.board(play(s, use(s, "spin", 2)), "..... ..... ..... 1.... o2...")
+	kit.board(play(s, use(s, "spin", 1)), "..... ..... ..... ....o ...21")
+end)
+
+test("betray: only enemy pieces, and it can win", function()
+	local s = state({ hand1 = { "betray" }, board = TOP4 .. "1121o" })
+	eq(kit.count(s, "betray"), 1)
+	eq(play(s, use(s, "betray", cell(3, 1))).over, 1)
+end)
+
+return true

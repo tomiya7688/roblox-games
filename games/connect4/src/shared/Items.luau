@@ -1,0 +1,19 @@
+-- 全アイテムの定義と初期デッキ。items/ にファイルを足したら、files に1行足す。
+local files = {
+	require("./items/Base"),
+}
+
+local Items = {}
+
+Items.defs = {}
+for _, list in files do
+	for _, def in list do
+		table.insert(Items.defs, def)
+	end
+end
+
+Items.starter = {
+	"double", "double", "bomb", "bomb", "pullout", "pullout", "blockade", "blockade", "seal", "charm",
+}
+
+return Items
