@@ -39,7 +39,7 @@ return {
 	},
 	{
 		id = "mvKururi", name = "逆回し", desc = "選んだ列を回す。一番上のコマが一番下へ移り、ほかは1段ずつ上がる",
-		cost = 15, rarity = "uncommon", free = true,
+		cost = 15, rarity = "common", free = true,
 		targets = { { kind = "column", who = "nonEmpty" } },
 		effects = { { op = "cycleColumn", col = "t1", dir = "down" } },
 	},
@@ -129,7 +129,7 @@ return {
 	},
 	{
 		id = "mvHanten", name = "半回転", desc = "盤を左か右に180度回す。コマは落ちて積み直される",
-		cost = 13, rarity = "legendary",
+		cost = 13, rarity = "common",
 		targets = { { kind = "side" } },
 		effects = { { op = "rotate", side = "t1" }, { op = "rotate", side = "t1" } },
 	},

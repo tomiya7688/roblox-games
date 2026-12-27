@@ -80,7 +80,7 @@ return {
 	},
 	{
 		id = "plKugiuchi", name = "くぎうち", desc = "選んだ列にある自分のコマすべてに、下が抜けても落ちない印をつける",
-		cost = 6, rarity = "uncommon",
+		cost = 6, rarity = "common",
 		targets = { { kind = "column", who = "hasMine" } },
 		effects = { { op = "mark", at = "t1", who = "mine", mark = "fix" } },
 	},
