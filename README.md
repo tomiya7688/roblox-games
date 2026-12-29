@@ -21,8 +21,9 @@ Roblox 用ゲームをまとめるリポジトリ。
 - 進捗:
   - 第1段階（盤・ルールエンジン・100アイテム・検証器・シミュレータ・思考CPU・バランス調整・初期デッキ）完了。
   - 純粋な Luau の対局進行・経済層（`Match`, `Gacha`, `Profile`, `Tables`）と単体テストを追加済。
-  - 通信定義とサーバー側（`Remotes`, `Inventory`, `MatchService`, `Main.server`）を追加済。
-  - 次: クライアント UI（`BoardView`, `DeckBuilder`, `Hud`, `GachaView`）と Roblox 実機確認。
+  - 通信定義・サーバー側（`Remotes`, `Inventory`, `MatchService`, `Main.server`）を追加済。
+  - クライアント UI（`BoardView`, `DeckBuilder`, `GachaView`, `Main.client`）を追加済。
+  - 次: Roblox Studio での実機テスト、対象選択が必要なアイテムの UI 接続、見た目調整。
 
 ## 開発ルール・テスト
 - 共通ルール: `docs/RULES.md`

@@ -18,7 +18,8 @@
 - 純粋な Luau（Roblox API を使わないモジュール）でルール・経済・状態遷移を切り出し、ローカルの Luau CLI / Lune で自動テストしてから Roblox 側とつなぐ。
 - 仕様・手順・ルールは、実際に進めて気づいた問題に合わせてその都度シンプルに更新する。
 
-## テスト実行
+## 開発・検証環境
+- この Windows 環境には Roblox Studio がインストール済み（`RobloxStudioBeta.exe`）。Studio を起動して MCP が接続されたら、実機での確認・作成にもそのまま利用できる。
 - **connect4**（`games/connect4` で実行）:
   - bash: `tools/luau.sh tests/run.luau`
   - PowerShell (Windows): `./tools/luau.ps1 tests/run.luau`
