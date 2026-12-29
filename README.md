@@ -1,0 +1,28 @@
+# roblox-games
+
+Roblox 用ゲームをまとめるリポジトリ。
+
+## 収録ゲーム
+
+### 1. おばけ収集ゲーム（ルート: `src/`, `tests/`, `art/`）
+- 設計書: `docs/superpowers/specs/2026-12-25-ghost-collector-design.md`
+- 決定メモ: `docs/notes/ghost-game-decisions.md`
+- 進捗:
+  - 第1段階（ワールド1、ライト、吸引、引っ張り合い、在庫、保存、図鑑、仲間5匹、エモート連動）のコード・テスト実装済。
+  - Roblox 実機確認チェックリスト: `docs/notes/phase1-check.md`
+  - アート進行表: `art/README.md`
+  - 次: 実機確認、第2段階（トレード・通貨・ガチャ・課金・地域制限）
+
+### 2. アイテム有り4目並べ対戦（`games/connect4/`）
+- 設計書: `docs/superpowers/specs/2026-12-25-connect-four-design.md`
+- 構成メモ: `games/connect4/ARCHITECTURE.md`
+- バランスメモ: `docs/notes/connect4-balance.md`, `docs/notes/connect4-best-deck.md`
+- 進捗:
+  - 第1段階（盤・ルールエンジン・100アイテム・検証器・シミュレータ・思考CPU・バランス調整・初期デッキ）完了。
+  - 純粋な Luau の対局進行・経済層（`Match`, `Gacha`, `Profile`）と単体テストを追加済。
+  - 次: Roblox サーバー/クライアント実装（テーブル・MatchService・Inventory・DeckBuilder・BoardView・Hud・GachaView）。
+
+## 開発ルール・テスト
+- 共通ルール: `docs/RULES.md`
+- Claude 固有ルール: `CLAUDE.md` / `.claude/`
+- Codex 固有ルール: `AGENTS.md` / `.codex/`

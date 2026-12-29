@@ -45,7 +45,7 @@ end)
 local pieceTarget = { { kind = "cell", who = "piece" } }
 -- コストは調整で変わるので、定義から読む
 local function costOf(id)
-	for _, def in require("../src/shared/items/Base") do
+	for _, def in require("../src/shared/itemDefs/Base") do
 		if def.id == id then
 			return def.cost
 		end

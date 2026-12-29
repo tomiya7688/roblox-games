@@ -13,6 +13,9 @@ require("./fuzz.spec")
 require("./ai.spec")
 require("./sim.spec")
 require("./legality.spec")
+require("./match.spec")
+require("./gacha.spec")
+require("./profile.spec")
 
 if lib.summary() > 0 then
 	error("tests failed", 0)

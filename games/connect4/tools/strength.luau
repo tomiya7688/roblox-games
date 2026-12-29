@@ -17,7 +17,7 @@ local argGames, argMatch, argSeed, argSet = ...
 local games = tonumber(argGames) or 200
 local match = argMatch or "all"
 local baseSeed = tonumber(argSeed) or 1
-local defs = if argSet == "base" then require("../src/shared/items/Base") else Items.defs
+local defs = if argSet == "base" then require("../src/shared/itemDefs/Base") else Items.defs
 local set = ItemSet.build(defs)
 
 local pool = {}
