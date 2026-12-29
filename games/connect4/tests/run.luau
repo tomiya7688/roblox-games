@@ -16,6 +16,7 @@ require("./legality.spec")
 require("./match.spec")
 require("./gacha.spec")
 require("./profile.spec")
+require("./tables.spec")
 
 if lib.summary() > 0 then
 	error("tests failed", 0)
