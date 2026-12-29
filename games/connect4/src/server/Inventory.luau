@@ -26,7 +26,7 @@ function Inventory.load(userId: number): any
 		return store:UpdateAsync(keyOf(userId), function(old)
 			local data = old or Profile.new(Items.starter, START_CURRENCY)
 			data.session = token
-			return data
+			return data, { userId }
 		end)
 	end)
 	if not ok or result == nil then
@@ -67,7 +67,7 @@ function Inventory.save(userId: number): boolean
 			end
 			local copy = table.clone(data)
 			copy.session = token
-			return copy
+			return copy, { userId }
 		end)
 	end)
 	if not ok then
