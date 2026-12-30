@@ -80,11 +80,19 @@ end, function(userId: number, result: any, reward: number)
 	end
 end)
 
-Players.PlayerAdded:Connect(function(player: Player)
+local function onPlayerAdded(player: Player)
+	if Inventory.get(player.UserId) then
+		return
+	end
 	Inventory.load(player.UserId)
 	checkPolicy(player)
 	sendState(player)
-end)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
+end
 
 Players.PlayerRemoving:Connect(function(player: Player)
 	local uid = player.UserId

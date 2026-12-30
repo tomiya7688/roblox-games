@@ -1,4 +1,5 @@
 -- connect4 のプレイヤーデータ保存（DataStore UpdateAsync + 読み込み失敗時は上書きしない）。
+-- 未公開プレース（ローカル Studio）で DataStore が使えない場合も、メモリ上でそのまま遊べる。
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,7 +15,14 @@ local Inventory = {}
 local cache: { [number]: any } = {}
 local loaded: { [number]: boolean } = {}
 local sessions: { [number]: string } = {}
-local store = DataStoreService:GetDataStore(STORE_NAME)
+
+local okStore, storeOrErr = pcall(function()
+	return DataStoreService:GetDataStore(STORE_NAME)
+end)
+local store = if okStore then storeOrErr else nil
+if not okStore then
+	warn("[connect4] DataStore unavailable (running in-memory):", storeOrErr)
+end
 
 local function keyOf(userId: number): string
 	return "p_" .. tostring(userId)
@@ -22,6 +30,12 @@ end
 
 function Inventory.load(userId: number): any
 	local token = HttpService:GenerateGUID(false)
+	if not store then
+		loaded[userId] = false
+		sessions[userId] = token
+		cache[userId] = Profile.new(Items.starter, START_CURRENCY)
+		return cache[userId]
+	end
 	local ok, result = pcall(function()
 		return store:UpdateAsync(keyOf(userId), function(old)
 			local data = old or Profile.new(Items.starter, START_CURRENCY)
@@ -51,7 +65,7 @@ function Inventory.set(userId: number, profile: any)
 end
 
 function Inventory.save(userId: number): boolean
-	if not loaded[userId] then
+	if not store or not loaded[userId] then
 		return false
 	end
 	local data = cache[userId]

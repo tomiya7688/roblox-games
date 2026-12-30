@@ -45,16 +45,24 @@ function BoardView.create(parent: Instance, onAction: (action: number, turn: num
 	root.Parent = parent
 
 	local info = Instance.new("TextLabel")
-	info.Size = UDim2.new(1, -180, 0, 42)
-	info.Position = UDim2.fromOffset(16, 10)
+	info.Size = UDim2.new(0, 620, 0, 38)
+	info.AnchorPoint = Vector2.new(0.5, 0)
+	info.Position = UDim2.new(0.5, -60, 0, 38)
 	info.BackgroundTransparency = 1
 	info.TextColor3 = Color3.fromRGB(240, 244, 255)
-	info.TextXAlignment = Enum.TextXAlignment.Left
-	info.TextScaled = true
+	info.Font = Enum.Font.GothamBold
+	info.TextSize = 18
+	info.TextXAlignment = Enum.TextXAlignment.Center
 	info.Text = ""
 	info.Parent = root
 
-	local leaveBtn = makeButton(root, "退席", UDim2.fromOffset(120, 38), UDim2.new(1, -136, 0, 12), Color3.fromRGB(168, 62, 62))
+	local leaveBtn = makeButton(root, "退席", UDim2.fromOffset(104, 34), UDim2.new(0.5, 290, 0, 40), Color3.fromRGB(168, 62, 62))
+	leaveBtn.Font = Enum.Font.GothamBold
+	leaveBtn.TextScaled = false
+	leaveBtn.TextSize = 16
+	local lc = Instance.new("UICorner")
+	lc.CornerRadius = UDim.new(0, 8)
+	lc.Parent = leaveBtn
 
 	local promptLabel = Instance.new("TextLabel")
 	promptLabel.Size = UDim2.new(1, -160, 0, 28)
@@ -74,8 +82,12 @@ function BoardView.create(parent: Instance, onAction: (action: number, turn: num
 	grid.Name = "Grid"
 	grid.Size = UDim2.fromOffset(360, 360)
 	grid.AnchorPoint = Vector2.new(0.5, 0)
-	grid.Position = UDim2.new(0.5, 0, 0, 84)
+	grid.Position = UDim2.new(0.5, 0, 0, 88)
 	grid.BackgroundColor3 = Color3.fromRGB(32, 42, 68)
+	grid.BorderSizePixel = 0
+	local gc = Instance.new("UICorner")
+	gc.CornerRadius = UDim.new(0, 14)
+	gc.Parent = grid
 	grid.Parent = root
 
 	local cells: { [number]: TextButton } = {}
