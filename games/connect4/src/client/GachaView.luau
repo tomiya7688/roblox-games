@@ -13,6 +13,12 @@ for _, def in Items.defs do
 	defById[def.id] = def
 end
 
+local function addCorner(inst: GuiObject, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = inst
+end
+
 local function makeButton(parent: Instance, text: string, size: UDim2, pos: UDim2, color: Color3): TextButton
 	local b = Instance.new("TextButton")
 	b.Size = size
@@ -20,8 +26,10 @@ local function makeButton(parent: Instance, text: string, size: UDim2, pos: UDim
 	b.Text = text
 	b.BackgroundColor3 = color
 	b.TextColor3 = Color3.fromRGB(255, 255, 255)
-	b.TextScaled = true
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 15
 	b.BorderSizePixel = 0
+	addCorner(b, 8)
 	b.Parent = parent
 	return b
 end
@@ -37,7 +45,13 @@ function GachaView.create(
 	root.Size = UDim2.fromScale(0.84, 0.84)
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Position = UDim2.fromScale(0.5, 0.5)
-	root.BackgroundColor3 = Color3.fromRGB(26, 26, 40)
+	root.BackgroundColor3 = Color3.fromRGB(24, 30, 44)
+	root.BorderSizePixel = 0
+	addCorner(root, 14)
+	local rs = Instance.new("UIStroke")
+	rs.Color = Color3.fromRGB(58, 72, 102)
+	rs.Thickness = 1.5
+	rs.Parent = root
 	root.Visible = false
 	root.Parent = parent
 
@@ -47,7 +61,8 @@ function GachaView.create(
 	title.BackgroundTransparency = 1
 	title.TextColor3 = Color3.fromRGB(255, 255, 255)
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.TextScaled = true
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 22
 	title.Text = "ショップ / ガチャ"
 	title.Parent = root
 
@@ -114,7 +129,8 @@ function GachaView.create(
 				lbl.BackgroundTransparency = 1
 				lbl.TextColor3 = Color3.fromRGB(240, 240, 250)
 				lbl.TextXAlignment = Enum.TextXAlignment.Left
-				lbl.TextScaled = true
+				lbl.Font = Enum.Font.GothamMedium
+				lbl.TextSize = 15
 				lbl.Text = if restricted
 					then `{def.name} [{Config.rarityNames[def.rarity]}] 所持:{have}/{Config.maxCopies}`
 					else `{def.name} [{Config.rarityNames[def.rarity]}] {pct} 所持:{have}/{Config.maxCopies}`

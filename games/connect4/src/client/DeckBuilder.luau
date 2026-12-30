@@ -12,6 +12,12 @@ for _, def in Items.defs do
 	defById[def.id] = def
 end
 
+local function addCorner(inst: GuiObject, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = inst
+end
+
 local function makeButton(parent: Instance, text: string, size: UDim2, pos: UDim2, color: Color3): TextButton
 	local b = Instance.new("TextButton")
 	b.Size = size
@@ -19,8 +25,10 @@ local function makeButton(parent: Instance, text: string, size: UDim2, pos: UDim
 	b.Text = text
 	b.BackgroundColor3 = color
 	b.TextColor3 = Color3.fromRGB(255, 255, 255)
-	b.TextScaled = true
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 15
 	b.BorderSizePixel = 0
+	addCorner(b, 8)
 	b.Parent = parent
 	return b
 end
@@ -31,7 +39,13 @@ function DeckBuilder.create(parent: Instance, onSave: (deckIds: { string }) -> (
 	root.Size = UDim2.fromScale(0.86, 0.86)
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Position = UDim2.fromScale(0.5, 0.5)
-	root.BackgroundColor3 = Color3.fromRGB(24, 28, 40)
+	root.BackgroundColor3 = Color3.fromRGB(24, 30, 44)
+	root.BorderSizePixel = 0
+	addCorner(root, 14)
+	local rs = Instance.new("UIStroke")
+	rs.Color = Color3.fromRGB(58, 72, 102)
+	rs.Thickness = 1.5
+	rs.Parent = root
 	root.Visible = false
 	root.Parent = parent
 
@@ -41,7 +55,8 @@ function DeckBuilder.create(parent: Instance, onSave: (deckIds: { string }) -> (
 	header.BackgroundTransparency = 1
 	header.TextColor3 = Color3.fromRGB(255, 255, 255)
 	header.TextXAlignment = Enum.TextXAlignment.Left
-	header.TextScaled = true
+	header.Font = Enum.Font.GothamBold
+	header.TextSize = 22
 	header.Text = "デッキ編成"
 	header.Parent = root
 

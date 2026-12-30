@@ -152,7 +152,11 @@ rStartCpu.OnServerEvent:Connect(function(player: Player)
 	end
 	local ok, reason = Tables.startCpu(tablesState, player.UserId, os.clock())
 	if not ok then
-		rNotice:FireClient(player, `CPU戦を始められません（{reason}）`)
+		local msg = if reason == "notSeated" then "先にテーブルに座ってください"
+			elseif reason == "waiting" then "あと少し待ってからCPU戦を始められます（10秒待機）"
+			elseif reason == "notAlone" then "他のプレイヤーが座っています"
+			else `CPU戦を始められません（{reason}）`
+		rNotice:FireClient(player, msg)
 		return
 	end
 	MatchService.startCpu(player.UserId, os.clock())
