@@ -37,7 +37,7 @@
   - dot_editor の Windows パス `E:\projects\dot_editor` を追記（#8）。
 - `AGENTS.md`
   - 重複していた「純粋 Luau 優先」を `docs/RULES.md` 参照に変更（#6）。
-- 残ブランチ `claude/optimistic-pasteur-nmxv6h` は `main` に包含済みを確認してローカル削除（#9）。リモートは `git push origin --delete claude/optimistic-pasteur-nmxv6h` で消せる。
+- 残ブランチ `claude/optimistic-pasteur-nmxv6h` は `main` に包含済みを確認して local / remote 両方削除した（#9）。
 
 ## 次に効率化するなら（未実施の提案）
 
