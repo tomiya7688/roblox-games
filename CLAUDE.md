@@ -1,6 +1,6 @@
 # CLAUDE.md（Claude 固有ルール）
 
-共通ルール（ブランチ運用・テスト・アート品質）は `docs/RULES.md` を参照すること。
+共通ルール（ブランチ運用・テスト・アート品質）は `docs/RULES.md` を参照すること。共通側の正本は `docs/RULES.md` にあり、このファイルには Claude 固有のことだけを書く（正本表は `docs/RULES.md`）。
 
 ## モデルの使い分け
 - 基本は haiku。複雑な設計だけ sonnet、非常に複雑な部分の設計だけ opus。
@@ -14,5 +14,6 @@
 4. スクショをユーザーに送る（SendUserFile）。感想はユーザーが返すので、次の回に反映する。
 - 同じレーンが実行中なら重ねて起動せず、終わってから次を回す。
 - 3Dモデリングは sonnet を使う。
-- 進み具合は `art/README.md` に追記する。
-- dot_editor: https://github.com/tomiya7688/dot_editor を `/home/user/tomiya7688/dot_editor` にclone（読み取り専用）。
+- 進み具合は `art/README.md` に追記する（追記先の正本は `docs/RULES.md` のアート品質ルール）。
+- 「ドット絵を先に作り、3Dはそのドット絵を見本にする」（`docs/RULES.md`）を守るため、モデリングは完成済みのドット絵（`art/dots/<名前>/`）を見本にできるときだけ並列で走らせる。見本がまだ無い名前なら、その回はドット絵レーンを先に終わらせ、3Dは次の回に回す。
+- dot_editor: https://github.com/tomiya7688/dot_editor を clone して読み取り専用で使う。このWindows環境では `E:\projects\dot_editor`、Linux では `/home/user/tomiya7688/dot_editor`。

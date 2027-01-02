@@ -28,4 +28,5 @@ Roblox 用ゲームをまとめるリポジトリ。
 ## 開発ルール・テスト
 - 共通ルール: `docs/RULES.md`
 - Claude 固有ルール: `CLAUDE.md` / `.claude/`
-- Codex 固有ルール: `AGENTS.md` / `.codex/`
+- Codex 固有ルール: `AGENTS.md` / `.codex/`（`.codex/` は未設置）
+- ルール見直しメモ: `docs/notes/rules-review.md`
